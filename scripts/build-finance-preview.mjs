@@ -39,6 +39,10 @@ if(release.environment==='production'){
 // Admin pages use the authenticated engine; the visitor cannot unlock a write
 // operation by changing a URL because the public endpoint rejects those actions.
 config+='\nif(["admin.html","experiencias-admin.html","estadias-admin.html","pms-operacao.html","villegram-admin.html","meus-imoveis.html","ops-fase1.html"].some(p=>location.pathname.endsWith("/"+p))){window.CHALEZINHO_CONFIG.bookingEngine=window.CHALEZINHO_CONFIG.supabaseUrl+"/functions/v1/booking-engine";}\n';
+if(process.env.VILLE_CHECKOUT_RECAPTCHA_PREVIEW==='true'){
+ if(release.environment!=='development'||release.profile!=='checkout-development')throw Error('reCAPTCHA preview requires the isolated development checkout');
+ config+='\nwindow.CHALEZINHO_CONFIG.checkoutPaymentEngine=window.CHALEZINHO_CONFIG.supabaseUrl+"/functions/v1/booking-engine-recaptcha";\n';
+}
 await writeFile(new URL('app-config.js',out),config);
 // This page is rendered by api/rental-page from the current public PMS catalog.
 // Removing its static copy lets the rewrite serve the same content to crawlers and visitors.
