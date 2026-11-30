@@ -433,7 +433,7 @@ async function createQuote(body:any, development:boolean,excludeReservationId:st
     d.quote_option_id=plan?byPlan[String(plan.id)]||null:null;
   }
   const {cleaning_fee:_hiddenCleaning,...guestProperty}=property;
-  return {ok:true,...(launch?{consultation_pricing:{profile:"lodging-airbnb-base-v1",markup_bps:0,cleaning_cents:cleaningCents,channel_promotion:property.features?.channel_pricing?.last_minute||null}}:{}),quote_id:q.id,consulted_at:new Date().toISOString(),expires_at:expiresAt,property:guestProperty,rate_options:display,experiences:expSnapshots.map(x=>({
+  return {ok:true,...(launch?{consultation_pricing:{profile:property.features?.channel_pricing?.airbnb_reference?.enabled?"lodging-airbnb-reference-v1":"lodging-airbnb-base-v1",markup_bps:0,cleaning_cents:display[0]?.cleaning_fee_cents??cleaningCents,channel_promotion:property.features?.channel_pricing?.airbnb_reference||property.features?.channel_pricing?.last_minute||null}}:{}),quote_id:q.id,consulted_at:new Date().toISOString(),expires_at:expiresAt,property:guestProperty,rate_options:display,experiences:expSnapshots.map(x=>({
     product_id:x.product.id,product:x.product.name,package_type:x.product.package_type,included:x.included,composition:x.composition,
     variant:x.variant.code==="package"?null:x.variant.name,price_cents:Number(x.variant.price_cents)
   }))};
@@ -2174,9 +2174,9 @@ const {data:paymentIdentity,error:paymentIdentityError}=await admin.rpc("guest_p
     if(action==="stay_showcase"){
       if(!development&&!consultation)return json({ok:false,error:"development_only"},403);
       const started=performance.now();
-      const raw=await stayOffers.catalog(),catalog=consultation?lodgingLaunchCatalog(raw):raw,today=brazilClock().date,key=(consultation?"lodging-launch-v2:":"checkout:")+await showcaseCacheKey(today,catalog),catalogMs=performance.now()-started;
+      const raw=await stayOffers.catalog(),catalog=consultation?lodgingLaunchCatalog(raw):raw,today=brazilClock().date,key=(consultation?"lodging-launch-v3:":"checkout:")+await showcaseCacheKey(today,catalog),catalogMs=performance.now()-started;
       let context:Promise<any>|null=null;
-      const build=()=>cachedWeekdayShowcase({cache_scope:consultation?"lodging-launch-v2":"checkout",catalog:async()=>catalog,today,sources:searchSources,search:(start:string,end:string,sources:any)=>searchData(start,end,2,null,development,false,sources),quote:async(body:any,list:any[],catalog:any)=>{context ||= showcaseQuoteContext(catalog,development);return createQuote(body,development,null,null,list,false,catalog,await context,consultation)}});
+      const build=()=>cachedWeekdayShowcase({cache_scope:consultation?"lodging-launch-v3":"checkout",catalog:async()=>catalog,today,sources:searchSources,search:(start:string,end:string,sources:any)=>searchData(start,end,2,null,development,false,sources),quote:async(body:any,list:any[],catalog:any)=>{context ||= showcaseQuoteContext(catalog,development);return createQuote(body,development,null,null,list,false,catalog,await context,consultation)}});
       const runtime=(globalThis as any).EdgeRuntime;
       const cards=await persistentShowcase({admin,key,build,background:runtime?.waitUntil?(work:Promise<any>)=>runtime.waitUntil(work):null});
       const response=json({ok:true,...cards});response.headers.set("Server-Timing",`catalog;dur=${catalogMs.toFixed(1)},showcase;dur=${(performance.now()-started).toFixed(1)}`);return response;

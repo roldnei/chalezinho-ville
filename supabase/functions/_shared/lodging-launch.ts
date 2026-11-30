@@ -1,6 +1,7 @@
 import {commercialItem} from './release-policy.ts';
 import {priceStayOffer} from './stay-offers.ts';
 import {brazilClock,shiftDate} from './availability.ts';
+import {airbnbReferencePrice} from './airbnb-pricing.ts';
 /** Server-owned scope of the first public launch. Checkout plans remain unchanged. */
 export function lodgingLaunchCatalog(catalog:any){
  return {...catalog,products:[],offers:catalog.offers.filter((o:any)=>commercialItem(o)&&!o.product_ids?.length).map((o:any)=>({...o,name:'Escapada',discount_enabled:false,discount_bps:0}))};
@@ -16,6 +17,7 @@ export function assertLodgingLaunchSelection(body:any,offer:any=null){
 /** Mirror the separately configured channel promotion, using the canonical allocator.
  * Apply only to eligible nights, never to cleaning or to the whole check-in range. */
 export function lodgingLaunchPrice(property:any,baseCents:number,cleaningCents:number,today=brazilClock().date){
+ const reference=airbnbReferencePrice(property,baseCents,cleaningCents,today);if(reference)return reference;
  const promotion=property.features?.channel_pricing?.last_minute;
  if(!promotion?.enabled)return priceStayOffer([{key:'accommodation',gross_cents:baseCents,included:false},{key:'cleaning',gross_cents:cleaningCents,included:false}]);
  const bps=Number(promotion.discount_bps),horizon=Number(promotion.horizon_days),days=property.pricing_days;
