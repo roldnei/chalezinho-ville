@@ -452,7 +452,8 @@ function renderGuestStep(){
  const meta=state.session?.user?.user_metadata||{};$("#guest-name").value=$("#guest-name").value||meta.full_name||"";$("#guest-email").value=state.session?.user?.email||"";$("#guest-phone").value=$("#guest-phone").value||meta.phone||"";
 }
 function validateGuest(){if(!$("#guest-name").value.trim()||!$("#guest-email").value.trim()||!$("#guest-phone").value.trim()){setFlowError("Preencha seus dados.");return false}return true}
-function renderSelectionSummary(){if(PUBLIC){$('#summary-content').innerHTML='';if((state.rateConfirmed||lodgingOnly())&&state.quote&&state.rate){const pre=document.createElement('div');pre.className='consultation-summary';pre.textContent=window.VilleConsultationSummary.summary({quote:state.quote,rate:state.rate});$('#summary-content').append(pre)}else $('#summary-content').textContent='Escolha sua tarifa para conferir o resumo completo.';return;}
+function holidayGiftMessage(){return window.VilleHolidayPromotion?.message({...state.property,check_in:state.rate?.contract_snapshot?.check_in||$('#book-in').value,check_out:state.rate?.contract_snapshot?.check_out||$('#book-out').value})||''}
+function renderSelectionSummary(){if(PUBLIC){$('#summary-content').innerHTML='';if((state.rateConfirmed||lodgingOnly())&&state.quote&&state.rate){const pre=document.createElement('div');pre.className='consultation-summary';pre.textContent=window.VilleConsultationSummary.summary({quote:state.quote,rate:state.rate});$('#summary-content').append(pre);const gift=holidayGiftMessage();if(gift){const p=document.createElement('p');p.className='holiday-booking-gift';p.textContent=gift;$('#summary-content').append(p)}}else $('#summary-content').textContent='Escolha sua tarifa para conferir o resumo completo.';return;}
  const total=Number(state.rate.total_amount_cents||0),stay=Number(state.rate.stay_amount_cents||0);
  const perNight=Math.round(stay/stayNights());
  const experiences=state.quote?.experiences||[];
@@ -815,7 +816,7 @@ async function continueWhatsApp(){
   // Ignore only the consultation timestamp when checking for commercial changes.
   if(previous.replace(/Consulta:.*\n/,'')!==current.replace(/Consulta:.*\n/,'')){state.rateConfirmed=false;priceChangePending=lodgingOnly();renderReview();$('#step-next').textContent=priceChangePending?'Conferi o novo total · continuar':'Continuar pelo WhatsApp';$('#step-next').disabled=!priceChangePending;setFlowError(priceChangePending?'O total mudou. Confira o novo valor e confirme antes de continuar.':'O valor ou as condições mudaram. Revise o resumo e escolha sua tarifa novamente.');return;}
   await Promise.race([window.VilleMobileMeasurement?.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
-  const bonus=window.VilleBlackFriday?.message(stayNights(),state.property),contact=bonus?current+'\n\n'+bonus:current;
+  const bonus=holidayGiftMessage(),contact=bonus?current+'\n\n'+bonus:current;
   window.VilleMobileMeasurement?.track('consultation_prepared',{property_code:state.property?.code,details:{check_in:state.rate.contract_snapshot.check_in,check_out:state.rate.contract_snapshot.check_out,guests:state.rate.contract_snapshot.guests}});whatsappMessage=window.VilleMobileMeasurement?.message(contact)||contact;const url='https://wa.me/'+C.whatsappNumber+'?text='+encodeURIComponent(whatsappMessage);$('#whatsapp-open').href=url;$('#whatsapp-actions').hidden=false;$('#step-next').hidden=true;$('#whatsapp-status').textContent='Resumo atualizado. Abra o WhatsApp e envie a mensagem para iniciar o atendimento. Se o aplicativo não abrir, copie o resumo.';saveConsultation();
   // The explicit link is a second gesture: mobile browsers cannot block it as an async popup.
   $('#whatsapp-open').focus();
