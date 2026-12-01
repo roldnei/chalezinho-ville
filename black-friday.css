@@ -36,3 +36,30 @@
 .holiday-banner-photo img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:50% 62%}
 .holiday-hero-banner[data-promotion-state="ended"]{grid-template-columns:1fr}
 @media(max-width:600px){.holiday-hero-banner{padding:0;gap:0}.holiday-banner-copy{padding:15px 14px;gap:9px}.holiday-hero-banner .holiday-heading{font-size:10px;letter-spacing:.07em}.holiday-hero-banner .holiday-gift{font-size:18px;line-height:1.25}.holiday-hero-banner .holiday-period{font-size:12px;line-height:1.5}.holiday-hero-banner .holiday-cta{font-size:12px}}
+
+/* Two campaign cards are visible together on the first screen. */
+.home-promotions{width:100%;max-width:620px;margin:18px 0 26px;font-family:'DM Sans',sans-serif}
+.hero .home-promotions h2{margin:0 0 12px;color:#f1cf91;font:600 11px/1.4 'DM Sans',sans-serif;letter-spacing:.19em;text-transform:uppercase}
+.home-promotions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.home-promo-card{display:grid;grid-template-rows:auto 1fr;min-width:0;overflow:hidden;border:1px solid #bb995d;border-radius:13px;background:#10231bf5;box-shadow:0 6px 22px #0004;color:#fff6e4;text-decoration:none}
+.home-promo-honeymoon{border:2px solid #dfb76d}
+.home-promo-photo{display:block;position:relative;overflow:hidden;height:146px;background:#27382c}
+.home-promo-photo img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 71%}
+.home-promo-year-end .home-promo-photo img{object-position:50% 55%}
+.home-promo-body{display:grid;grid-template-rows:auto auto 1fr auto;gap:9px;min-width:0;padding:15px}
+.home-promo-title{font:500 25px/1.1 'Playfair Display',serif;letter-spacing:-.025em;color:#fff8eb}
+.home-promo-honeymoon .home-promo-title{font-style:italic}
+.home-promo-period{font-size:12px;line-height:1.5;color:#f1e4cd}
+.home-promo-benefit{font-size:13px;line-height:1.4;color:#fff7e7}
+.home-promo-cta{display:flex;align-items:center;justify-content:center;gap:9px;min-height:38px;margin-top:3px;border:1px solid #d7b36e;border-radius:8px;color:#f6d795;font-size:12px;line-height:1.25;font-weight:600}
+.home-promo-honeymoon .home-promo-cta{background:#e7bc70;color:#18241b}
+.home-promo-card:hover{border-color:#ffe3aa;box-shadow:0 8px 26px #0006}
+.home-promo-card:focus-visible{outline:3px solid #ffdda0;outline-offset:4px}
+.hero .home-promotions-note{margin:10px 0 0;max-width:none;color:#f3e2c5;font:400 11px/1.5 'DM Sans',sans-serif;letter-spacing:0}
+.home-promotions [hidden]{display:none!important}
+.booking-promotion{margin:0 0 20px;padding:18px 20px;border:1px solid #bb995d;border-radius:12px;background:#f5eddf;color:#263e31}
+.booking-promotion h2{margin:0 0 8px;font:500 25px/1.2 'Playfair Display',serif;color:#263e31}
+.booking-promotion p{margin:6px 0;font:400 14px/1.5 'DM Sans',sans-serif}
+.booking-promotion .promotion-date-status{font-weight:500}
+@media(max-width:600px){.home-promotions{margin:18px 0 24px}.home-promotions-grid{gap:10px}.home-promo-photo{height:112px}.home-promo-body{padding:12px 10px;gap:8px}.home-promo-title{font-size:21px}.home-promo-period,.home-promo-benefit{font-size:11px;line-height:1.45}.home-promo-cta{min-height:34px;font-size:11px;gap:5px}.hero .home-promotions h2{font-size:10px;letter-spacing:.15em}.hero .home-promotions-note{font-size:10px}.booking-promotion{padding:16px}}
+@media(max-width:360px){.home-promotions-grid{gap:8px}.home-promo-photo{height:96px}.home-promo-title{font-size:19px}.home-promo-body{padding:11px 9px}.home-promo-cta{font-size:10px}}

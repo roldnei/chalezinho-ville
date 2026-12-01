@@ -26,12 +26,19 @@ test('expired banner hides the gift without retaining the old promotion',()=>{
 
 test('home advertises the complete gift, links to date selection, and never promises it for apartments',async()=>{
  const home=new JSDOM(await readFile(new URL('../index.html',import.meta.url),'utf8'));
- const banner=home.window.document.querySelector('[data-holiday-promotion]');assert.equal(banner.getAttribute('href'),'#buscar-datas');assert.match(banner.textContent,/Experiência romântica completa de presente/);assert.match(banner.textContent,/23\/12 e 03\/01/);assert.match(banner.textContent,/Signature, Essenza e Amore/);assert.doesNotMatch(banner.textContent,/Black Friday|-15%/i);home.window.close();
+ const banner=home.window.document.querySelector('[data-holiday-promotion]');assert.equal(banner.getAttribute('href'),'reservar.html?mode=stay&promotion=year_end');assert.match(banner.textContent,/Experiência romântica completa de presente/);assert.match(banner.textContent,/23\/12 a 03\/01/);assert.match(home.window.document.querySelector('.home-promotions').textContent,/Signature, Essenza e Amore/);assert.equal(home.window.document.querySelectorAll('.home-promo-card').length,2);assert.doesNotMatch(banner.textContent,/Black Friday|-15%/i);home.window.close();
  for(const name of ['casas-e-apartamentos.html','hospedagem.html']){const page=new JSDOM(await readFile(new URL('../'+name,import.meta.url),'utf8'));assert.equal(page.window.document.querySelector('[data-holiday-promotion]'),null);page.window.close()}
 });
 
-test('eligible WhatsApp consultation includes the complete gift without changing the confirmed quote',async()=>{
- const dom=new JSDOM(await readFile(new URL('../reservar.html',import.meta.url),'utf8'),{url:'https://qa.example/reservar.html?mode=stay',runScripts:'outside-only'}),w=dom.window;
+for(const example of [
+ {name:'year-end',promotion:'year_end',start:'2026-12-23',end:'2026-12-26',gift:true},
+ {name:'honeymoon Sunday to Wednesday',promotion:'honeymoon',start:'2026-12-06',end:'2026-12-09',gift:true},
+ {name:'honeymoon Monday to Thursday',promotion:'honeymoon',start:'2026-12-07',end:'2026-12-10',gift:true},
+ {name:'honeymoon four nights Sunday to Thursday',promotion:'honeymoon',start:'2026-12-06',end:'2026-12-10',gift:true},
+ {name:'outside weekday window',promotion:'honeymoon',start:'2026-12-10',end:'2026-12-13',gift:false},
+ {name:'without honeymoon declaration',promotion:'',start:'2026-12-06',end:'2026-12-09',gift:false}
+])test('WhatsApp promotion: '+example.name+'; confirmed price is preserved',async()=>{
+ const dom=new JSDOM(await readFile(new URL('../reservar.html',import.meta.url),'utf8'),{url:'https://qa.example/reservar.html?mode=stay&promotion='+example.promotion,runScripts:'outside-only'}),w=dom.window;
  try{
   let clock=Date.parse('2026-11-30T12:00:00-03:00');w.Date.now=()=>clock;
   w.CHALEZINHO_CONFIG={releaseProfile:'whatsapp',bookingEngine:'https://qa.example/engine',supabaseUrl:'https://qa.example',supabaseKey:'fixture',whatsappNumber:'5593991592266',environment:'development'};
@@ -41,18 +48,31 @@ test('eligible WhatsApp consultation includes the complete gift without changing
   w.fetch=async(url,options={})=>{
    if(String(url).includes('/rest/v1/'))return {ok:true,json:async()=>terms};
    const input=options.body?JSON.parse(options.body):{},action=new URL(url).searchParams.get('action')||input.action;calls.push(action);
-   const quote={ok:true,consultation_pricing:{profile:'lodging-airbnb-base-v1'},consulted_at:new Date().toISOString(),property,experiences:[],rate_options:[{code:'non_refundable',name:'Escapada',selectable:true,total_amount_cents:125000,contract_snapshot:{property_id:1,property_name:property.name,check_in:input.check_in||'2026-12-23',check_out:input.check_out||'2026-12-26',guests:2}}]};
+   const quote={ok:true,consultation_pricing:{profile:'lodging-airbnb-reference-v1'},consulted_at:new Date().toISOString(),property,experiences:[],rate_options:[{code:'non_refundable',name:'Escapada',selectable:true,total_amount_cents:125000,contract_snapshot:{property_id:1,property_name:property.name,check_in:input.check_in||example.start,check_out:input.check_out||example.end,guests:2}}]};
    const data=action==='config'?{ok:true,purposes:[],experience_products:[],stay_offers:[]}:action==='property_media'?{ok:true,properties:[property]}:action==='search'?{ok:true,listings:[{...property,quote}]}:quote;
    return {ok:true,status:200,json:async()=>data};
   };
   for(const name of ['site-prices.js','black-friday.js','stay-offers.js','consultation-summary.js'])w.eval(await readFile(new URL('../'+name,import.meta.url),'utf8'));
   w.VillePrices.configure(terms);
   const source=await readFile(new URL('../booking.js',import.meta.url),'utf8'),at=source.lastIndexOf('init();');w.eval(source.slice(0,at)+'window.HolidayTest={init,search,openFlow,continueWhatsApp,state};'+source.slice(at+7));
-  await w.HolidayTest.init();w.document.querySelector('#book-in').value='2026-12-23';w.document.querySelector('#book-out').value='2026-12-26';await w.HolidayTest.search();await w.HolidayTest.openFlow(1);await w.HolidayTest.continueWhatsApp();
-  assert.match(w.document.querySelector('#summary-content').textContent,/experiência romântica completa de presente/);
+  await w.HolidayTest.init();w.document.querySelector('#book-in').value=example.start;w.document.querySelector('#book-out').value=example.end;await w.HolidayTest.search();await w.HolidayTest.openFlow(1);await w.HolidayTest.continueWhatsApp();
+  assert.equal(/experiência romântica.*(?:grátis|de presente)/i.test(w.document.querySelector('#summary-content').textContent),example.gift);
   const message=()=>new URL(w.document.querySelector('#whatsapp-open').href).searchParams.get('text');
-  assert.match(message(),/experiência romântica completa de presente/);assert.match(message(),/23\/12\/2026/);assert.equal(w.HolidayTest.state.rate.total_amount_cents,125000);
-  clock=Date.parse(campaign.terms.endsAt);await w.HolidayTest.continueWhatsApp();assert.doesNotMatch(message(),/experiência romântica completa/);assert.equal(w.HolidayTest.state.rate.total_amount_cents,125000);
+  assert.equal(/experiência romântica.*(?:grátis|de presente)/i.test(message()),example.gift);assert.ok(message().includes(example.start.split('-').reverse().join('/')));assert.equal(w.HolidayTest.state.rate.total_amount_cents,125000);
+  if(example.promotion==='year_end'){clock=Date.parse(campaign.terms.endsAt);await w.HolidayTest.continueWhatsApp();assert.doesNotMatch(message(),/experiência romântica completa/);assert.equal(w.HolidayTest.state.rate.total_amount_cents,125000)}
   assert.ok(calls.every(action=>['config','property_media','search','quote'].includes(action)));
  }finally{w.close();}
+});
+
+
+test('honeymoon dates require at least three nights wholly between Sunday and Thursday, and explicit honeymoon intent',()=>{
+ const p=scope.VillePromotions;
+ for(const [start,end] of [['2026-12-06','2026-12-09'],['2026-12-07','2026-12-10'],['2026-12-06','2026-12-10']]){
+  assert.equal(p.honeymoonDates(stay(start,end)),true);
+  for(const code of ['CH1','CH2','CH3'])assert.equal(p.honeymoonEligible({...stay(start,end,code),promotion:'honeymoon'}),true);
+  assert.equal(p.honeymoonEligible(stay(start,end)),false);
+ }
+ for(const [start,end] of [['2026-12-06','2026-12-08'],['2026-12-06','2026-12-11'],['2026-12-07','2026-12-11'],['2026-12-10','2026-12-13'],['2026-12-04','2026-12-07'],['2026-12-06','2026-12-17'],['2026-12-09','2026-12-06'],['2026-02-30','2026-03-05']])assert.equal(p.honeymoonDates(stay(start,end)),false);
+ for(const code of ['AP_CENTRO','AP_MORRO'])assert.equal(p.honeymoonEligible({...stay('2026-12-06','2026-12-09',code),promotion:'honeymoon'}),false);
+ assert.equal(p.honeymoonDates(null),false);
 });

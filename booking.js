@@ -13,7 +13,7 @@ function downloadPolicyDocument(doc){
  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const state={config:null,search:null,property:null,selectedByProduct:{},quote:null,rate:null,rateCode:null,session:null,upsellHandled:false,activePayment:null,installmentQuote:null,offerId:null,preferences:{},fastCheckout:false,fastUpdating:false,rateConfirmed:false,stage:"review",entrySource:"manual"};
-const lodgingOnly=()=>PUBLIC&&state.quote?.consultation_pricing?.profile==='lodging-airbnb-base-v1';
+const lodgingOnly=()=>lodgingOnlyQuote(state.quote);
 const pagbankSandbox=window.CHALEZINHO_CONFIG.environment==="development";
 let anonymousId="",searchSequence=0;
 try{anonymousId=localStorage.getItem("chalezinho_anon_id")||crypto.randomUUID();localStorage.setItem("chalezinho_anon_id",anonymousId)}
@@ -154,6 +154,7 @@ async function search({scroll=true}={}){
  if(bi<today)return invalidDate('book-in','Escolha uma entrada a partir de hoje.');
  if(bo<=bi)return invalidDate('book-out','A saída deve ser depois da entrada.');
  error("Consultando disponibilidade e valores...");
+ window.VillePromotions?.refreshBooking();
  document.body.classList.add("booking-results-screen");$("#booking-results").classList.remove("booking-results-hidden");
  $("#booking-period").textContent=bi.split('-').reverse().join('/')+' → '+bo.split('-').reverse().join('/');$('#availability-count').textContent='Consultando disponibilidade…';$('#booking-list').innerHTML='<p role="status">Buscando estadias para suas datas…</p>';
  window.VillegramSignals?.mark("dates_query");track("search_started",{metadata:{nights:nights(bi,bo),guests}});
@@ -236,7 +237,7 @@ function showStep(n){
  $('#step-back').textContent=n===5?'← Alterar reserva':'← Ver outros chalés';
  $('#step-next').textContent=PUBLIC?'Continuar pelo WhatsApp':n===2?'Continuar para identificação':'Ir para pagamento de teste';setFlowError('');
 }
-function lodgingOnlyQuote(q){return PUBLIC&&q?.consultation_pricing?.profile==='lodging-airbnb-base-v1'}
+function lodgingOnlyQuote(q){return PUBLIC&&['lodging-airbnb-base-v1','lodging-airbnb-reference-v1'].includes(q?.consultation_pricing?.profile)}
 async function generateQuote(withExperiences){
  if(PUBLIC){state.quote=null;state.rate=null;}if(PUBLIC){clearWhatsApp();$('#summary-content').textContent='Atualizando a consulta…';if($('#checkout-rate-options'))$('#checkout-rate-options').textContent=''}
  const controls=['#stay-mode','#checkout-stay-mode','#step-next'].map($).filter(Boolean);controls.forEach(x=>x.disabled=true);
@@ -452,7 +453,7 @@ function renderGuestStep(){
  const meta=state.session?.user?.user_metadata||{};$("#guest-name").value=$("#guest-name").value||meta.full_name||"";$("#guest-email").value=state.session?.user?.email||"";$("#guest-phone").value=$("#guest-phone").value||meta.phone||"";
 }
 function validateGuest(){if(!$("#guest-name").value.trim()||!$("#guest-email").value.trim()||!$("#guest-phone").value.trim()){setFlowError("Preencha seus dados.");return false}return true}
-function holidayGiftMessage(){return window.VilleHolidayPromotion?.message({...state.property,check_in:state.rate?.contract_snapshot?.check_in||$('#book-in').value,check_out:state.rate?.contract_snapshot?.check_out||$('#book-out').value})||''}
+function holidayGiftMessage(){const stay={...state.property,promotion:new URLSearchParams(location.search).get('promotion'),check_in:state.rate?.contract_snapshot?.check_in||$('#book-in').value,check_out:state.rate?.contract_snapshot?.check_out||$('#book-out').value};return window.VillePromotions?.message(stay)||window.VilleHolidayPromotion?.message(stay)||''}
 function renderSelectionSummary(){if(PUBLIC){$('#summary-content').innerHTML='';if((state.rateConfirmed||lodgingOnly())&&state.quote&&state.rate){const pre=document.createElement('div');pre.className='consultation-summary';pre.textContent=window.VilleConsultationSummary.summary({quote:state.quote,rate:state.rate});$('#summary-content').append(pre);const gift=holidayGiftMessage();if(gift){const p=document.createElement('p');p.className='holiday-booking-gift';p.textContent=gift;$('#summary-content').append(p)}}else $('#summary-content').textContent='Escolha sua tarifa para conferir o resumo completo.';return;}
  const total=Number(state.rate.total_amount_cents||0),stay=Number(state.rate.stay_amount_cents||0);
  const perNight=Math.round(stay/stayNights());
