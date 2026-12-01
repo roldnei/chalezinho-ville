@@ -1,0 +1,8 @@
+{
+ "enabled": true,
+ "code": "december-weekdays-2026",
+ "start_date": "2026-12-01",
+ "end_date": "2026-12-21",
+ "weekdays": [0, 1, 2, 3, 4],
+ "adjustment_bps": 2000
+}
