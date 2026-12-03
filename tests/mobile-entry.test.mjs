@@ -129,16 +129,43 @@ test('calibration includes repeat activity after seven days',()=>{
  assert.equal(summarizeMobile(p,events,[],{},new Date('2026-10-20T00:00:00Z')).groups.baseline.counts.property_viewed,1);
 });
 
-test('all previous A/B visitors now enter the conventional home and background feed failures do not hide it',async()=>{
+test('running mobile entry delivers Moments for A and conventional home for B',async()=>{
  const content=readFileSync(new URL('../villegram-content.js',import.meta.url),'utf8');
  for(const variant of ['A','B']){
   const {w,calls}=await browser('https://site.example/',variant,'running');w.document.body.insertAdjacentHTML('afterbegin','<header><nav></nav></header><main><div class="hero">Site</div></main>');
   w.matchMedia=()=>({matches:true,addEventListener(){}});let opens=0;
   w.Villegram={configurePublications(){},openHome(){opens++;const node=w.document.createElement('div');node.id='villegram';w.document.body.append(node)}};
   const measurement=w.fetch;w.fetch=async(url,options)=>url.endsWith('public-consultation')?measurement(url,options):{ok:true,json:async()=>({ok:true,publications:[],products:[],offers:[],properties:[{id:'p',code:'CH1',name:'Signature',active:true,cover_image:'x.webp'}]})};
-  w.eval(content);await new Promise(r=>setTimeout(r,40));assert.equal(opens,0);
-  const entries=calls.filter(c=>c.event_name==='entry_rendered');assert.equal(entries.length,1);assert.equal(entries[0].details.rendered,'site');
+  w.eval(content);await new Promise(r=>setTimeout(r,40));assert.equal(opens,variant==='A'?1:0);
+  const entries=calls.filter(c=>c.event_name==='entry_rendered');assert.equal(entries.length,1);assert.equal(entries[0].details.rendered,variant==='A'?'moments':'site');
   w.close();
  }
  const {w,calls}=await browser('https://site.example/','B','running');w.document.body.insertAdjacentHTML('afterbegin','<header><nav></nav></header><main><div class="hero">Site</div></main>');w.matchMedia=()=>({matches:true,addEventListener(){}});w.Villegram={configurePublications(){}};const measurement=w.fetch;w.fetch=async(url,options)=>{if(url.endsWith('public-consultation'))return measurement(url,options);throw Error('feed unavailable')};w.eval(content);await new Promise(r=>setTimeout(r,40));assert.equal(calls.filter(c=>c.event_name==='entry_failed').length,0);w.close();
+});
+
+// Exercise the shipped configuration, so a default-home release cannot silently
+// turn off both routing and measurement while the experiment remains running.
+test('shipped mobile experiment client remains enabled',()=>{
+ const config=readFileSync(new URL('../app-config.js',import.meta.url),'utf8');
+ const dom=new JSDOM('',{url:'https://site.example/',runScripts:'outside-only'});
+ dom.window.eval(config);
+ assert.equal(dom.window.CHALEZINHO_CONFIG.mobileEntryExperimentEnabled,true);
+ dom.window.close();
+});
+
+test('ineligible, paused and unavailable decisions retain the conventional home',async()=>{
+ const content=readFileSync(new URL('../villegram-content.js',import.meta.url),'utf8');
+ for(const [url,status,ua] of [
+  ['https://site.example/?view=site','running','Mozilla iPhone Mobile'],
+  ['https://site.example/#colecao','running','Mozilla iPhone Mobile'],
+  ['https://site.example/','paused','Mozilla iPhone Mobile'],
+  ['https://site.example/','running','Windows Chrome']
+ ]){
+  const {w}=await browser(url,'A',status,ua);
+  w.document.body.insertAdjacentHTML('afterbegin','<header><nav></nav></header><main><div class="hero">Site</div></main>');
+  w.matchMedia=()=>({matches:true,addEventListener(){}});
+  let opens=0;w.Villegram={configurePublications(){},openHome(){opens++}};
+  w.fetch=async()=>({ok:true,json:async()=>({ok:true,publications:[],products:[],offers:[],properties:[]})});
+  w.eval(content);await new Promise(r=>setTimeout(r,30));assert.equal(opens,0);w.close();
+ }
 });
