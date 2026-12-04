@@ -98,6 +98,7 @@
   }
 
   function contact(url) {
+    window.VilleJourney?.contact(url);
     if (!started || choice !== 'accepted' || blocked()) return url;
     if (url.origin !== 'https://wa.me' || url.pathname !== '/' + phone) return url;
     recordContact();
@@ -113,6 +114,7 @@
     choice = value;
     try { localStorage.setItem(consentKey, JSON.stringify({ value, at: Date.now() })); } catch {}
     removeNotice();
+    window.dispatchEvent(new Event('ville:measurement-consent'));
     if (value === 'accepted') {
       start();
     } else {
@@ -153,7 +155,7 @@
     const more = document.createElement('summary');
     more.textContent = 'Saiba mais sobre os cookies';
     const purpose = document.createElement('p');
-    purpose.textContent = 'Ao aceitar, você permite o uso de cookies e o envio ao Google Ads de informações sobre as páginas visitadas e os cliques que abrem o WhatsApp. Visitas e contatos são medidos separadamente; abrir o WhatsApp não confirma uma reserva. A medição pode usar o identificador do clique no anúncio para mostrar quais anúncios geram visitas e contatos. A personalização de anúncios fica desativada.';
+    purpose.textContent = 'Ao aceitar, você permite o uso de cookies e o envio ao Google Ads de informações sobre as páginas visitadas e os cliques que abrem o WhatsApp. O site também registra, sem nome ou conteúdo de mensagens, as páginas, consultas de datas, apresentação de preços e abertura do WhatsApp para avaliar o atendimento. Visitas e contatos são medidos separadamente; abrir o WhatsApp não confirma uma reserva. A medição pode usar o identificador do clique no anúncio para mostrar quais anúncios geram visitas e contatos. A personalização de anúncios fica desativada.';
     const control = document.createElement('p');
     control.textContent = 'Ao rejeitar, a medição do Google Ads fica desativada. Você pode navegar e usar o WhatsApp com qualquer escolha. Sua preferência vale para todo o site, fica salva neste navegador por até 180 dias e pode ser alterada no rodapé, em Preferências de medição.';
     const policy = document.createElement('a');
