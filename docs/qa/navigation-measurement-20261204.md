@@ -13,3 +13,13 @@ Painel: /admin.html?view=access. Etapas, páginas, origem/campanha e caminhos ag
 Validação: 57 testes relevantes aprovados, sintaxe e git diff --check, build de desenvolvimento. Fixtures antigas de consulta tiveram relógio e tipo de imóvel explícitos para eliminar falhas pelo avanço da data/filtro já existente. HTTP real no DEV: lote de cinco etapas aceito duas vezes, IDs preservados e relatório com deduplicação coberto; relatório sem login retorna 403. Consulta independente do banco confirmou persistência das cinco etapas de QA. Sem disparar conversões Google ou enviar mensagens reais.
 
 Publicação: backend em DEV validado antes da produção; frontend baseado exatamente na produção atual. Registro da implantação e smoke em produção acrescentados após publicação.
+
+## Produção verificada
+
+- Código publicado: 1a579ea89420c623d5cdd24ed526e0c98d6249c8; árvore 8c6f3ffce3f4c1d1028c30be29f34b1bdae0ab0c, idêntica à árvore testada localmente.
+- Vercel: dpl_AxDZQAZmLzjA3PMpSKmrPgk3eozU, READY, domínio chalezinhoville.com.br.
+- Supabase PROD: site-journey v1 (hash 892f79e5c04c18aa70ce68019cb4810df83bf91a2bb0a2dec2f40d17767a2af3).
+- Home, reserva, apartamento Centro, admin.js e os dois coletores responderam 200 com a versão nova.
+- HTTP real: seis etapas aceitas em produção; relatório sem autenticação retornou 403. Consulta independente confirmou as seis etapas com qa=true.
+- Execução do coletor em DOM simulado usando transporte HTTP real para produção: dois lotes aceitos (2+4 eventos), fila esvaziada. Testes marcados como QA, sem conversão Google e sem envio de WhatsApp.
+- Limite: o navegador visual não foi usado nesta rodada; eventos e painel tiveram testes de DOM, e backend/publicação foram verificados por HTTP e banco.
