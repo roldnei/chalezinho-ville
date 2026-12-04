@@ -20,7 +20,7 @@ const statusClass=s=>["confirmed","paid","applied","checked_in","checked_out"].i
 async function api(action,body={}){
  const fresh=await sb.auth.getSession();session=fresh.data.session;if(!session)throw new Error("session_expired");
 
-  const endpoint=["authorize","authorize_saved","status","report_incident","decide_incident","attach_incident_evidence","capture","release","refund","retry_refund","authorization_history","recover_authorization"].includes(action)&&body.guarantee_id?C.guaranteeEngine:ENGINE;
+  const endpoint=action==="admin_site_journey"?C.supabaseUrl+"/functions/v1/site-journey":["authorize","authorize_saved","status","report_incident","decide_incident","attach_incident_evidence","capture","release","refund","retry_refund","authorization_history","recover_authorization"].includes(action)&&body.guarantee_id?C.guaranteeEngine:ENGINE;
   const r=await fetch(endpoint+"?action="+action,{method:"POST",headers:{"Content-Type":"application/json","X-Chalezinho-Env":"development","Authorization":"Bearer "+session.access_token},body:JSON.stringify({action,...body})});
   const d=await r.json().catch(()=>({ok:false,error:"invalid_response"}));
   if(!r.ok||!d.ok)throw Object.assign(new Error(d.error||"request_failed"),{data:d,status:r.status});
@@ -124,19 +124,25 @@ function openStayGuest(key){
  openModal();$('#stay-new-guest').onclick=()=>openGuest(null,stay);const f=$('#stay-guest-form');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{const id=f.elements.guest_id.value;await linkGuestStay(id,key);await refreshGuestView();openGuest(id);$('#guest-form [role="status"]').textContent='Hóspede vinculado.';}catch(err){f.querySelector('[role="status"]').textContent=guestError(err);b.disabled=false;}};
 }
 
-let accessDays=30,accessRequest=0;
+let accessDays=30,accessRequest=0,accessSource="all";
 async function renderAccess(){
  const request=++accessRequest;
- $("#admin-content").innerHTML=`<section class="admin-panel"><div class="admin-section-head"><h2>Acessos ao site e aos chalés</h2><label>Período <select id="access-period">${[7,30,90].map(d=>`<option value="${d}" ${d===accessDays?"selected":""}>Últimos ${d} dias</option>`).join("")}</select></label></div><p>Visualizações contam aberturas de páginas, incluindo recargas. Sessões são visitas neste navegador/aba, renovadas após 30 minutos sem abrir uma página; não representam pessoas únicas.</p><div id="access-results" role="status">Carregando acessos…</div></section>`;
+ $("#admin-content").innerHTML=`<section class="admin-panel"><div class="admin-section-head"><h2>Navegação e consultas do site</h2><label>Período <select id="access-period">${[7,30,90].map(d=>`<option value="${d}" ${d===accessDays?"selected":""}>Últimos ${d} dias</option>`).join("")}</select></label><label>Origem <select id="access-source"><option value="all">Todas</option><option value="google" ${accessSource==='google'?'selected':''}>Google</option></select></label></div><p>Somente visitas que aceitaram a medição. Sessões são estimativas por navegador/aba, renovadas após 30 minutos sem atividade; não são pessoas únicas.</p><div id="access-results" role="status">Carregando navegação…</div></section>`;
  $("#access-period").onchange=e=>{accessDays=Number(e.target.value);renderAccess()};
+ $("#access-source").onchange=e=>{accessSource=e.target.value;renderAccess()};
  try{
-  const d=await api("admin_access_metrics",{days:accessDays});
+  const d=await api("admin_site_journey",{operation:'report',days:accessDays,source:accessSource});
   if(currentView!=="access"||request!==accessRequest)return;
-  const top=d.ranking.filter(p=>p.views>0&&p.views===d.ranking[0]?.views);
-  const total=d.ranking.reduce((n,p)=>n+p.views,0);
-  $("#access-results").innerHTML=`<div class="admin-kpis">${kpi("Visualizações do site",d.page_views,"Páginas públicas e reserva")}${kpi("Sessões",d.sessions,"Estimativa por navegador/aba")}${kpi("Chalé mais acessado",top.length?esc(top.map(p=>p.name).join(" / ")):"Sem dados",top.length>1?"Empate em visualizações":"Por visitas à página do chalé")}</div><div style="overflow-x:auto"><table style="width:100%;text-align:left"><caption>Ranking de acessos aos chalés</caption><thead><tr><th scope="col">Chalé</th><th scope="col">Visualizações</th><th scope="col">Sessões</th><th scope="col">Participação</th><th scope="col">Reservas confirmadas</th><th scope="col">Conversão</th></tr></thead><tbody>${d.ranking.map(p=>`<tr><th scope="row">${esc(p.name)}</th><td>${p.views}</td><td>${p.sessions}</td><td>${total?(100*p.views/total).toLocaleString("pt-BR",{maximumFractionDigits:1}):"0"}%</td><td>${p.confirmed_bookings??0}</td><td>${p.conversion_percent==null?"—":p.conversion_percent.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%"}</td></tr>`).join("")}</tbody></table></div><p>${d.page_views?"":"Nenhum acesso registrado neste período. "}Conversão = reservas confirmadas e pagas vinculadas às sessões que visitaram este chalé ÷ sessões do chalé. Canceladas e reservas sem vínculo não entram. Uma sessão pode gerar mais de uma reserva. A coleta começa com a ativação deste recurso; não recupera visitas anteriores. Preferências de privacidade e bloqueadores podem reduzir a contagem. Acessos de desenvolvimento são testes, não audiência de produção.</p>`;
+  const whatsapp=d.funnel.find(x=>x.event==='whatsapp_clicked')?.sessions||0;
+  const table=(caption,headers,rows)=>`<div style="overflow-x:auto"><table style="width:100%;text-align:left"><caption>${caption}</caption><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${headers.length}">Ainda sem registros neste período.</td></tr>`}</tbody></table></div>`;
+  $("#access-results").innerHTML=`<div class="admin-kpis">${kpi("Páginas abertas",d.page_views,"Inclui recargas")}${kpi("Sessões",d.sessions,"Com consentimento")}${kpi("Aberturas do WhatsApp",whatsapp,"Sessões; não confirma mensagem enviada")}</div><p>Último registro: ${dateTime(d.last_event_at)}. A coleta corrigida começa em 04/12/2026; o histórico anterior não foi recuperado.</p>`+
+   table('Etapas da consulta',['Etapa','Sessões','Eventos'],d.funnel.map(x=>`<tr><th scope="row">${esc(x.label)}</th><td>${x.sessions}</td><td>${x.events}</td></tr>`))+
+   '<p>As etapas são contadas separadamente: uma pessoa pode abrir o WhatsApp sem consultar datas ou passar por todas as páginas. Estes números não comprovam mensagem recebida nem reserva.</p>'+
+   table('Páginas visitadas',['Página','Visualizações','Sessões'],d.pages.map(x=>`<tr><th scope="row">${esc(x.page)}</th><td>${x.views}</td><td>${x.sessions}</td></tr>`))+
+   table('Origem e campanha',['Campanha','Sessões','Com abertura do WhatsApp'],d.campaigns.map(x=>`<tr><th scope="row">${esc(x.campaign)}</th><td>${x.sessions}</td><td>${x.whatsapp}</td></tr>`))+
+   table('Caminhos mais frequentes',['Caminho','Sessões'],d.paths.map(x=>`<tr><th scope="row">${esc(x.path)}</th><td>${x.sessions}</td></tr>`));
  }catch{
-  if(currentView==="access"&&request===accessRequest)$("#access-results").textContent="Não foi possível consultar os acessos. Os números não foram tratados como zero. Tente atualizar ou escolher outro período.";
+  if(currentView==="access"&&request===accessRequest)$("#access-results").textContent="Não foi possível consultar a navegação. Os números não foram tratados como zero. Tente atualizar ou escolher outro período.";
  }
 }
 function kpi(label,value,detail,tone="") {return `<article class="admin-kpi ${tone}"><small>${label}</small><strong>${value}</strong><span>${detail}</span></article>`}
