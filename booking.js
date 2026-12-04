@@ -37,7 +37,7 @@ function accessSessionId(){
   return visit&&Date.now()-visit.last<=30*60*1000?visit.id:null;
  }catch{return null}
 }
-function track(event_name,payload={}){if(['search_started','search_completed'].includes(event_name))window.VilleMobileMeasurement?.track(event_name,{details:payload.metadata||{}});if(PUBLIC)return;api("track",{event_name,anonymous_id:anonymousId,...payload}).catch(()=>{})}
+function track(event_name,payload={}){window.VilleJourney?.track(event_name,{...payload.metadata,property_code:state.property?.code});if(['search_started','search_completed'].includes(event_name))window.VilleMobileMeasurement?.track(event_name,{details:payload.metadata||{}});if(PUBLIC)return;api("track",{event_name,anonymous_id:anonymousId,...payload}).catch(()=>{})}
 
 async function flushVillegramAttribution(){
  if(PUBLIC||!state.session?.access_token)return;
@@ -168,7 +168,7 @@ async function search({scroll=true}={}){
   if(!r.ok||!d.ok)throw new Error(d.error||"search_failed");
   d.listings=d.listings.filter(p=>p.property_type==='chalet');state.search=d.listings;document.body.classList.add("booking-results-screen");renderResults(d.listings,{scroll});error("");
   track("search_completed",{metadata:{nights:nights(bi,bo),guests,available_count:d.listings.filter(x=>x.available).length}});
- }catch(e){window.VilleMobileMeasurement?.track('search_failed');if(sequence===searchSequence){$('#availability-count').textContent='Consulta indisponível';$('#booking-list').innerHTML='<p role="status">Não foi possível consultar agora. Use “Alterar datas e hóspedes” para tentar novamente.</p>';error("Não foi possível consultar agora. Tente novamente.");}}
+ }catch(e){window.VilleJourney?.track('search_failed');window.VilleMobileMeasurement?.track('search_failed');if(sequence===searchSequence){$('#availability-count').textContent='Consulta indisponível';$('#booking-list').innerHTML='<p role="status">Não foi possível consultar agora. Use “Alterar datas e hóspedes” para tentar novamente.</p>';error("Não foi possível consultar agora. Tente novamente.");}}
 }
 function renderResults(list,{scroll=true}={}){
  const code=$("#book-chalet").value;
@@ -176,6 +176,7 @@ function renderResults(list,{scroll=true}={}){
  const box=$("#booking-list");box.innerHTML="";$("#booking-results").classList.remove("booking-results-hidden");
  const available=list.filter(x=>x.available).length;$("#availability-count").textContent=available+(available===1?" opção disponível":" opções disponíveis");
  $("#booking-period").textContent=$("#book-in").value.split("-").reverse().join("/")+" → "+$("#book-out").value.split("-").reverse().join("/");
+ if(list.some(p=>p.available&&p.from_stay_price!=null))window.VilleJourney?.track('price_viewed',{nights:stayNights(),guests:Number($('#book-guests').value)});
  if(!list.length)box.innerHTML='<p>Este imóvel não está disponível para consulta. Selecione “Todos os imóveis” para ver outras opções.</p>';
  list.forEach(p=>{
   const a=document.createElement("article");a.className="booking-property"+(p.available?"":" is-unavailable");
@@ -245,7 +246,7 @@ async function generateQuote(withExperiences){
  const chosen=PUBLIC?[]:withExperiences?Object.values(state.selectedByProduct):[];
  const q=await api("quote",{property_id:state.property.id,check_in:$("#book-in").value,check_out:$("#book-out").value,guests:Number($("#book-guests").value),experience_variant_ids:chosen,stay_offer_id:state.offerId||undefined,experience_preferences:state.preferences,same_day_request_id:state.approvedRequest||undefined});
  if(lodgingOnlyQuote(q)){state.selectedByProduct={};state.preferences={};state.rate=q.rate_options.find(r=>r.selectable)||null;state.rateCode=state.rate?.code||null;state.rateConfirmed=!!state.rate;}
- q.checked_at=q.consulted_at||new Date().toISOString();q.selected_variant_ids=chosen.map(String).sort();q.preferences_key=JSON.stringify(state.preferences);state.quote=q;startCountdown(q.expires_at);renderOfferContext();return q;
+ q.checked_at=q.consulted_at||new Date().toISOString();q.selected_variant_ids=chosen.map(String).sort();q.preferences_key=JSON.stringify(state.preferences);if(q.rate_options?.some(r=>r.selectable))window.VilleJourney?.track('price_viewed',{property_code:state.property?.code,nights:stayNights(),guests:Number($('#book-guests').value)});state.quote=q;startCountdown(q.expires_at);renderOfferContext();return q;
  }finally{controls.forEach(x=>x.disabled=x.id==='checkout-stay-mode'&&$('#checkout-panel').dataset.step==='6')}
 }
 function initTripPurpose(){
@@ -818,7 +819,7 @@ async function continueWhatsApp(){
   if(previous.replace(/Consulta:.*\n/,'')!==current.replace(/Consulta:.*\n/,'')){state.rateConfirmed=false;priceChangePending=lodgingOnly();renderReview();$('#step-next').textContent=priceChangePending?'Conferi o novo total · continuar':'Continuar pelo WhatsApp';$('#step-next').disabled=!priceChangePending;setFlowError(priceChangePending?'O total mudou. Confira o novo valor e confirme antes de continuar.':'O valor ou as condições mudaram. Revise o resumo e escolha sua tarifa novamente.');return;}
   await Promise.race([window.VilleMobileMeasurement?.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
   const bonus=holidayGiftMessage(),contact=bonus?current+'\n\n'+bonus:current;
-  window.VilleMobileMeasurement?.track('consultation_prepared',{property_code:state.property?.code,details:{check_in:state.rate.contract_snapshot.check_in,check_out:state.rate.contract_snapshot.check_out,guests:state.rate.contract_snapshot.guests}});whatsappMessage=window.VilleMobileMeasurement?.message(contact)||contact;const url='https://wa.me/'+C.whatsappNumber+'?text='+encodeURIComponent(whatsappMessage);$('#whatsapp-open').href=url;$('#whatsapp-actions').hidden=false;$('#step-next').hidden=true;$('#whatsapp-status').textContent='Resumo atualizado. Abra o WhatsApp e envie a mensagem para iniciar o atendimento. Se o aplicativo não abrir, copie o resumo.';saveConsultation();
+  window.VilleJourney?.track('consultation_prepared',{property_code:state.property?.code});window.VilleMobileMeasurement?.track('consultation_prepared',{property_code:state.property?.code,details:{check_in:state.rate.contract_snapshot.check_in,check_out:state.rate.contract_snapshot.check_out,guests:state.rate.contract_snapshot.guests}});whatsappMessage=window.VilleMobileMeasurement?.message(contact)||contact;const url='https://wa.me/'+C.whatsappNumber+'?text='+encodeURIComponent(whatsappMessage);$('#whatsapp-open').href=url;$('#whatsapp-actions').hidden=false;$('#step-next').hidden=true;$('#whatsapp-status').textContent='Resumo atualizado. Abra o WhatsApp e envie a mensagem para iniciar o atendimento. Se o aplicativo não abrir, copie o resumo.';saveConsultation();
   // The explicit link is a second gesture: mobile browsers cannot block it as an async popup.
   $('#whatsapp-open').focus();
  }catch(e){state.quote=null;state.rate=null;$('#summary-content').textContent='Consulta indisponível. Consulte novamente antes de continuar.';setFlowError(window.VilleOffers.issues[e.message]||'Não foi possível reconfirmar os valores e a disponibilidade. Faça uma nova consulta.');}
