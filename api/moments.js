@@ -1,5 +1,6 @@
 import {publicServiceTarget} from '../scripts/public-service-target.mjs';
 import {chaletPages,galleryPage,watchPage,esc} from '../scripts/moments-pages.mjs';
+import {applyBusinessIdentity} from '../scripts/business-identity.mjs';
 export async function momentsHandler(req,res,{env=process.env,request=fetch}={}){
  res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(!['GET','HEAD'].includes(req.method))return res.status(405).end();
@@ -25,7 +26,7 @@ export async function momentsHandler(req,res,{env=process.env,request=fetch}={})
   }
   if(isSitemap){res.setHeader('Content-Type','application/xml; charset=utf-8');const guests=posts.filter(p=>p.is_guest),codes=[...new Set(guests.map(p=>p.property_code))];if(codes.includes('CH2')||codes.includes('CH3'))codes.push('CH2','CH3');const urls=[...new Set(codes)].map(c=>origin+'/galeria/'+c).concat(guests.map(p=>origin+'/momentos/'+p.id));return res.status(200).send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(u=>'<url><loc>'+esc(u)+'</loc></url>').join('')+'</urlset>');}
   if(q.get('format')==='json'){res.setHeader('X-Robots-Tag','noindex');res.setHeader('Content-Type','application/json');return res.status(200).send(JSON.stringify({ok:true,publications:posts.map(p=>({id:p.id,title:p.title,is_guest:p.is_guest,property_code:p.property_code,link:p.link,thumb_url:p.thumb_url,author_name:p.author_name,cover_index:p.cover_index,media:p.media.map(m=>({kind:m.kind,alt:m.alt}))}))}));}
-  res.setHeader('Content-Type','text/html; charset=utf-8');const html=id?watchPage(posts.find(p=>p.id===id),origin):galleryPage(code,posts,origin);res.status(200);return req.method==='HEAD'?res.end():res.send(html);
+  res.setHeader('Content-Type','text/html; charset=utf-8');const html=id?watchPage(posts.find(p=>p.id===id),origin):galleryPage(code,posts,origin);res.status(200);return req.method==='HEAD'?res.end():res.send(applyBusinessIdentity(html));
  }catch{if(res.headersSent)return res.end();res.setHeader('X-Robots-Tag','noindex');return res.status(503).end('Não foi possível carregar os momentos agora. Tente novamente em instantes.');}
 }
 export default (req,res)=>momentsHandler(req,res);

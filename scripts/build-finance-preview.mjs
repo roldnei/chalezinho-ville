@@ -1,15 +1,23 @@
 import './verify-finance-target.mjs';
 import {mkdir,readdir,copyFile,cp,readFile,writeFile,rm} from 'node:fs/promises';
 import {extname} from 'node:path';
+import {applyBusinessIdentity} from './business-identity.mjs';
 const root=new URL('../',import.meta.url),out=new URL('../dist/',import.meta.url);
 await rm(out,{recursive:true,force:true});
 await mkdir(out,{recursive:true});
 // Only browser assets are public. SQL, tests, tools and dependencies stay out.
 for(const entry of await readdir(root,{withFileTypes:true})){
  if(entry.isFile()&&['.html','.js','.css','.svg','.xml'].includes(extname(entry.name))||entry.name==='robots.txt')
-  await copyFile(new URL(entry.name,root),new URL(entry.name,out));
+  if(extname(entry.name)==='.html')await writeFile(new URL(entry.name,out),applyBusinessIdentity(await readFile(new URL(entry.name,root),'utf8')));
+  else await copyFile(new URL(entry.name,root),new URL(entry.name,out));
 }
 await cp(new URL('faxinas/',root),new URL('faxinas/',out),{recursive:true});
+for(const entry of await readdir(new URL('faxinas/',out),{withFileTypes:true})){
+ if(entry.isFile()&&extname(entry.name)==='.html'){
+  const file=new URL('faxinas/'+entry.name,out);
+  await writeFile(file,applyBusinessIdentity(await readFile(file,'utf8')));
+ }
+}
 await cp(new URL('assets/',root),new URL('assets/',out),{recursive:true});
 const {buildEscapadaExport}=await import('./build-escapada-export.mjs');
 await buildEscapadaExport(new URL('assets/escapada-export/',out));
