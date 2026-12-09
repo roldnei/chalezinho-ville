@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { publicServiceTarget } from '../scripts/public-service-target.mjs';
 import { renderRentalSearchPage } from '../scripts/rental-search-page.mjs';
+import { applyBusinessIdentity } from '../scripts/business-identity.mjs';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -24,7 +25,7 @@ export default async function handler(req, res) {
       return res.status(404).send('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Imóvel não encontrado</title><h1>Imóvel não encontrado</h1><a href="/casas-e-apartamentos.html">Ver apartamentos disponíveis</a></html>');
     }
     res.status(200);
-    return req.method === 'HEAD' ? res.end() : res.send(html);
+    return req.method === 'HEAD' ? res.end() : res.send(applyBusinessIdentity(html));
   } catch {
     res.setHeader('X-Robots-Tag', 'noindex');
     res.setHeader('Retry-After', '60');
