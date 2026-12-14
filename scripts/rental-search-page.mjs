@@ -1,3 +1,4 @@
+import { catalogCard } from '../rental-catalog-card.js';
 const origin = 'https://chalezinhoville.com.br';
 const catalogURL = origin + '/casas-e-apartamentos.html';
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character =>
@@ -75,16 +76,8 @@ export function renderRentalSearchPage(template, listings, slug = null) {
       '</div><aside class="detail-notes"><h2>Antes de reservar</h2><p>' +
       escape(selected.listing.notes) + '</p></aside></section>');
   } else {
-    html = html.replace('<p role="status">Carregando imóveis…</p>', () => listings.map(property =>
-      '<article class="rental-card">' +
-      (property.cover_image ? '<a href="' + escape(propertyURL(property)) +
-        '"><img class="rental-card-image" src="' + escape(property.cover_image) +
-        '" alt="' + escape(property.name) + '" loading="lazy"></a>' : '') +
-      '<div class="rental-card-body"><h3><a href="' + escape(propertyURL(property)) + '">' +
-      escape(property.name) + '</a></h3><p>' + escape(property.tagline) + '</p><p>Até ' +
-      Number(property.max_guests) + ' hóspedes · ' + Number(property.listing.bedrooms) +
-      ' quartos.</p><a class="rental-button" href="' + escape(propertyURL(property)) +
-      '">Conhecer o imóvel</a></div></article>').join(''));
+    html = html.replace('<p role="status">Carregando imóveis…</p>', () =>
+      listings.map((property, index) => catalogCard(property, propertyURL(property), null, index)).join(''));
   }
   return html;
 }

@@ -76,3 +76,17 @@ test('missing and unavailable catalog rows get real error statuses, never an ind
     }
   }
 });
+
+test('catalog cards link to the property and only price an available dated quote', async () => {
+  const {catalogCard} = await import('../rental-catalog-card.js');
+  const property = {...listings[0], available: true, total_cents: 123456};
+  const href = '/imoveis/' + property.slug;
+  const dates = {start: '2027-01-19', end: '2027-01-21'};
+  const undated = catalogCard(property, href);
+  assert.ok(undated.includes('<a href="' + href + '"><div class="catalog-cover">'));
+  assert.doesNotMatch(undated, /R\$|catalog-total/);
+  assert.match(catalogCard(property, href, dates), /1\.234,56.*2 noites/);
+  const occupied = catalogCard({...property, available: false, unavailable_reason: 'occupied'}, href, dates);
+  assert.match(occupied, /Datas ocupadas/);
+  assert.doesNotMatch(occupied, /1\.234,56/);
+});
