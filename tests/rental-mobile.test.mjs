@@ -23,9 +23,9 @@ test('card carousel and full-screen gallery share photos, visible controls and n
  dialog.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.equal(dialog.querySelector('[data-photo-count]').textContent,'2 / 3');
  dialog.querySelector('[data-close-photo]').click();assert.equal(dialog.open,false);assert.equal(doc.body.classList.contains('rental-gallery-open'),false);
 });
-test('date search precedes the catalog introduction, and both pages expose a top shortcut',async()=>{
+test('date search precedes the property grid, and both pages expose a top shortcut',async()=>{
  const catalog=new JSDOM(await readFile(new URL('../casas-e-apartamentos.html',import.meta.url),'utf8'));
- const form=catalog.window.document.querySelector('#rental-search');assert.ok(form.compareDocumentPosition(catalog.window.document.querySelector('.rental-hero'))&4);
+ const form=catalog.window.document.querySelector('#rental-search');assert.ok(form.compareDocumentPosition(catalog.window.document.querySelector('#rental-list'))&4);
  assert.equal(catalog.window.document.querySelector('.rental-search-shortcut').getAttribute('href'),'#pesquisar-datas');assert.equal(catalog.window.document.querySelectorAll('#rental-search').length,1);catalog.window.close();
  const detail=new JSDOM(await readFile(new URL('../hospedagem.html',import.meta.url),'utf8'));assert.equal(detail.window.document.querySelector('.rental-search-shortcut').getAttribute('href'),'#consultar');detail.window.close();
  const home=new JSDOM(await readFile(new URL('../index.html',import.meta.url),'utf8'));const choice=home.window.document.querySelector('.home-collection-switch');assert.match(choice.textContent,/Casas e apartamentos/);assert.equal(choice.querySelector('a[href="casas-e-apartamentos.html"]').textContent,'Casas e apartamentos');home.window.close();
