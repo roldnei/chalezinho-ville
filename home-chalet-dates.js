@@ -115,6 +115,9 @@
       period.textContent = 'Não foi possível consultar os preços. Toque em Ver chalés para tentar novamente.';
     } finally { clearTimeout(timeout); }
   }
+  function openLinkedPicker(){if(location.hash==='#home-date-picker')picker.open=true;}
+  openLinkedPicker();
+  window.addEventListener('hashchange',openLinkedPicker);
   start.min = today;
   form.addEventListener('input',() => {setMinimum();clearResults();});
   form.addEventListener('change',() => {setMinimum();if(form.checkValidity()) search();});
