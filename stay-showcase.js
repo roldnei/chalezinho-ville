@@ -67,28 +67,48 @@
     const picture=photo.url?`<div class="showcase-photo"><img src="${esc(photo.url)}" alt="${esc(photo.alt)}" style="object-position:${photo.position};transform:scale(${photo.scale||1});transform-origin:${photo.position}" loading="${periodIndex===0?'eager':'lazy'}" decoding="async"></div>`:'';
     const c=selected.card,q=new URLSearchParams({stay_offer:c.offer_id,chalet:c.property_code,check_in:c.check_in,check_out:c.check_out,guests:String(c.guests),rate:c.rate_code,expected_total:String(c.total_cents),from:'showcase'});
     const items=(c.experiences||[]).flatMap(p=>p.components||[]);
-    return `<article class="showcase-card" data-property="${esc(c.property_code)}" data-nights="${c.nights}" data-check-in="${esc(c.check_in)}">${picture}<div class="showcase-card-copy"><h4>${esc(c.property_name)}</h4><div class="showcase-price">${window.CHALEZINHO_CONFIG.releaseProfile!=='whatsapp'&&c.discount_cents>0?`<s aria-label="Total antes do desconto">${publicPrice(c.total_cents+c.discount_cents,c)}</s>`:''}<strong>${publicPrice(c.total_cents,c)}</strong><span>${window.CHALEZINHO_CONFIG.releaseProfile==='whatsapp'?window.VillePrices.cashHTML(c.total_cents):'Total · '+esc(c.rate_name)}</span>${window.CHALEZINHO_CONFIG.releaseProfile!=='whatsapp'&&Number.isSafeInteger(c.accommodation_cents)&&Number.isSafeInteger(c.cleaning_cents)?`<span>Hospedagem ${money(c.accommodation_cents)}<br>Limpeza ${money(c.cleaning_cents)}</span>`:''}</div>${window.VilleHolidayPromotion?.badge(c)||''}</div><div class="showcase-row-actions"><a class="primary-action" href="reservar.html?${esc(q)}">Quero estes dias →</a><button type="button" class="villegram-watch" data-villegram="${selected.index}">▶ Assistir no Ville Moments</button></div><details><summary>${window.CHALEZINHO_CONFIG.releaseProfile==='whatsapp'?'Detalhes da escapada':'Inclusões e tarifas'}</summary><p>${esc(c.offer_name)} · ${c.guests} hóspedes · ${c.nights} noites.</p><ul><li>Hospedagem e limpeza incluídas</li>${items.map(i=>`<li>${esc(label(i))}</li>`).join('')}</ul>${(c.rate_options||[]).filter(r=>r.code!==c.rate_code).map(r=>`<p>${esc(r.name)}: ${publicText(r.total_cents,c)}</p>`).join('')}<p>Confira sua escapada no resumo. Disponibilidade e valores serão reconfirmados no atendimento.</p></details></article>`;
+    return `<article class="showcase-card" data-property="${esc(c.property_code)}" data-nights="${c.nights}" data-check-in="${esc(c.check_in)}">${picture}<div class="showcase-card-copy"><h4>${esc(c.property_name)}</h4><div class="showcase-price">${window.CHALEZINHO_CONFIG.releaseProfile!=='whatsapp'&&c.discount_cents>0?`<s aria-label="Total antes do desconto">${publicPrice(c.total_cents+c.discount_cents,c)}</s>`:''}<strong>${publicPrice(c.total_cents,c)}</strong><span>${window.CHALEZINHO_CONFIG.releaseProfile==='whatsapp'?window.VillePrices.cashHTML(c.total_cents):'Total · '+esc(c.rate_name)}</span>${window.CHALEZINHO_CONFIG.releaseProfile!=='whatsapp'&&Number.isSafeInteger(c.accommodation_cents)&&Number.isSafeInteger(c.cleaning_cents)?`<span>Hospedagem ${money(c.accommodation_cents)}<br>Limpeza ${money(c.cleaning_cents)}</span>`:''}</div>${window.VilleHolidayPromotion?.badge(c)||''}</div><div class="showcase-row-actions"><a class="primary-action" href="reservar.html?${esc(q)}">Quero estes dias →</a><button type="button" class="villegram-watch" data-villegram="${selected.index}">▶ Assistir no Ville Moments</button></div><details><summary>${window.CHALEZINHO_CONFIG.releaseProfile==='whatsapp'?'Detalhes da escapada':'Inclusões e tarifas'}</summary><p>${esc(c.offer_name)} · ${c.guests} hóspedes · ${c.nights} noites.</p><ul><li>Hospedagem e limpeza incluídas</li>${items.map(i=>`<li>${esc(label(i))}</li>`).join('')}</ul>${(c.rate_options||[]).filter(r=>r.code!==c.rate_code).map(r=>`<p>${esc(r.name)}: ${publicText(r.total_cents,c)}</p>`).join('')}<p>Confira sua escapada no resumo. Disponibilidade e valores serão reconfirmados no atendimento.</p></details><button class="showcase-open-card" type="button" aria-haspopup="dialog" aria-label="Ver escapada · ${esc(c.property_name)}"></button></article>`;
    };
    track.innerHTML=[...periods.values()].sort((a,b)=>a.check_in.localeCompare(b.check_in)||a.nights-b.nights).map((period,i)=>`<section class="showcase-period" data-nights="${period.nights}" data-check-in="${esc(period.check_in)}" aria-label="${esc(date(period.check_in))} a ${esc(date(period.check_out))}"><header><small>${period.holiday?'FERIADO':period.category==='celebration'?'FIM DE SEMANA':'DIAS DE SEMANA'}</small><h3>${esc(date(period.check_in))} → ${esc(date(period.check_out))}</h3><p>${period.nights} noites · ${period.guests} hóspedes · ${period.check_in.slice(0,4)}</p></header><div class="showcase-period-rows" data-row-count="${period.rows.size}">${properties.map(p=>rowsMarkup(period,p,i)).join('')}</div></section>`).join('');
    track.querySelectorAll('.showcase-photo img').forEach(img=>window.VilleImages?.set(img,img.getAttribute('src'),{sizes:'(max-width: 458px) calc(100vw - 50px), (max-width: 800px) 410px, 372px'}));
    track.querySelectorAll('[data-villegram]').forEach(b=>b.onclick=()=>window.Villegram?.open(cards[Number(b.dataset.villegram)]));
-   // Details remain accessible without expanding a phone card beyond its date group.
-   track.querySelectorAll('.showcase-card>details>summary').forEach(summary=>summary.addEventListener('click',event=>{
-    if(!window.matchMedia?.('(max-width:800px)').matches)return;
-    event.preventDefault();
-    const card=summary.closest('.showcase-card'),period=card.closest('.showcase-period'),dialog=document.createElement('dialog'),scroll={left:window.scrollX,top:window.scrollY,behavior:'instant'};
-    dialog.className='showcase-details-dialog';dialog.setAttribute('aria-label','Detalhes da escapada · '+card.querySelector('h4').textContent);
+   const nav=document.querySelector('.chalet-mobile-nav');
+   function fitGallery(){
+    const top=track.getBoundingClientRect().top+window.scrollY;
+    track.style.setProperty('--gallery-top',Math.ceil(top)+'px');
+    if(nav)track.style.setProperty('--gallery-nav',Math.ceil(nav.getBoundingClientRect().height)+'px');
+   }
+   fitGallery();
+   const galleryObserver=new ResizeObserver(fitGallery);
+   for(const node of [document.querySelector('.escapadas-header'),section.querySelector('.showcase-heading'),nav]){
+    if(node)galleryObserver.observe(node);
+   }
+   window.addEventListener('resize',fitGallery);
+   track.querySelectorAll('.showcase-open-card').forEach(button=>button.onclick=()=>{
+    const card=button.closest('article'),period=card.closest('.showcase-period');
+    const dialog=document.createElement('dialog'),name=card.querySelector('h4').textContent;
+    dialog.className='showcase-details-dialog';dialog.setAttribute('aria-label','Detalhes da escapada · '+name);
     const close=document.createElement('button');close.type='button';close.textContent='Fechar';
-    const title=document.createElement('h2');title.textContent=card.querySelector('h4').textContent;
+    const title=document.createElement('h2');title.textContent=name;
     const dates=document.createElement('p');dates.textContent=period.querySelector('h3').textContent;
-    dialog.append(close,title,dates);
-    for(const node of summary.parentElement.childNodes)if(node!==summary)dialog.append(node.cloneNode(true));
-    document.body.append(dialog);close.onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
-    dialog.onclose=()=>{dialog.remove();summary.focus({preventScroll:true});window.scrollTo(scroll);};dialog.showModal();
-   }));
+    const actions=card.querySelector('.showcase-row-actions').cloneNode(true);
+    actions.querySelector('[data-villegram]').onclick=()=>{dialog.close();card.querySelector('[data-villegram]').click();};
+    dialog.append(close,title,dates,card.querySelector('.showcase-price').cloneNode(true));
+    const badge=card.querySelector('.holiday-card-promo');
+    if(badge)dialog.append(badge.cloneNode(true));
+    dialog.append(actions);
+    for(const child of card.querySelector('details').children){
+     if(child.tagName!=='SUMMARY')dialog.append(child.cloneNode(true));
+    }
+    document.body.append(dialog);
+    close.onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
+    dialog.onclose=()=>{dialog.remove();if(!document.querySelector('dialog[open],#villegram'))button.focus({preventScroll:true});};
+    dialog.showModal();
+   });
    const shared=new URLSearchParams(location.search);if(shared.has('villegram')){const chosen=cards.find(c=>c.offer_id===shared.get('villegram')&&(!shared.get('chalet')||c.property_code===shared.get('chalet'))&&(!shared.get('check_in')||c.check_in===shared.get('check_in'))&&(!shared.get('check_out')||c.check_out===shared.get('check_out')));if(chosen)window.Villegram?.open(chosen);else{let refreshed;try{const r=await fetch(window.CHALEZINHO_CONFIG.bookingEngine,{method:'POST',headers:{'Content-Type':'application/json','X-Chalezinho-Env':'development'},body:JSON.stringify({action:'villegram_offer',offer_id:shared.get('villegram'),property_code:shared.get('chalet'),check_in:shared.get('check_in'),check_out:shared.get('check_out')})});const d=await r.json();if(d.ok)refreshed=d.card}catch{}if(refreshed){await window.Villegram.configure([refreshed,...cards],offers);window.Villegram.open(refreshed)}else{status.textContent='A sugestão compartilhada expirou ou não está disponível. Escolha outras datas ou veja as alternativas abaixo.';const link=document.createElement('a');link.className='showcase-other-dates';link.textContent='Escolher outras datas desta experiência →';link.href='reservar.html?'+new URLSearchParams({stay_offer:shared.get('villegram'),chalet:shared.get('chalet')||''});status.after(link);return}}}
    const expiryTimer=setInterval(()=>{if(!section.isConnected){clearInterval(expiryTimer);return}const now=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());track.querySelectorAll('.showcase-period').forEach(node=>{if(node.dataset.checkIn<now)node.remove()});if(!track.querySelector('.showcase-period'))status.textContent='Estas sugestões expiraram. Atualize para consultar novas escapadas.'},60000);
    status.textContent='Deslize para ver outras datas.';
+   fitGallery();
    section.querySelector('.showcase-price-note').textContent=`${data.cache_status==='refreshing'?'Atualizando sugestões. ':''}Preços consultados em ${new Date(data.checked_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})}. Incluem hospedagem, limpeza e os itens descritos. ${window.CHALEZINHO_CONFIG.releaseProfile==='whatsapp'?'Disponibilidade e preço serão reconfirmados no atendimento pelo WhatsApp. A consulta não confirma nem bloqueia datas.':'Caução separada; juros de parcelamento, quando houver, aparecem no pagamento. Disponibilidade e preço são reconfirmados na reserva.'} ${window.CHALEZINHO_CONFIG.environment==='development'?'Prévia em desenvolvimento. Valores consultados no catálogo e no motor de preços deste ambiente.':''}`;
    const filters=section.querySelector('.showcase-filters');filters.insertAdjacentHTML('beforeend',[...new Set(cards.map(c=>c.nights))].sort((a,b)=>a-b).map(n=>`<button type="button" data-nights="${n}" aria-pressed="false">${n} noites</button>`).join(''));
    filters.querySelectorAll('button').forEach(b=>b.onclick=()=>{filters.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));track.querySelectorAll('.showcase-period,.showcase-card').forEach(c=>c.hidden=!!b.dataset.nights&&c.dataset.nights!==b.dataset.nights);track.scrollTo({left:0,behavior:'smooth'})});
