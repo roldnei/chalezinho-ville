@@ -28,3 +28,4 @@
 .overview-shortcuts a {color:#e3d4bb;text-decoration:underline;text-underline-offset:3px;font-size:.82rem;padding:5px 0}
 .chalet-page :is(#horarios,#comodidades,#house-rules-title){scroll-margin-top:15px}
 @media(max-width:700px){.overview-layout{grid-template-columns:minmax(0,1fr);gap:10px}.overview-track img{height:clamp(160px,31svh,295px)}}
+.overview-info > .chalet-alternatives {padding:12px 0 0;border:0}
