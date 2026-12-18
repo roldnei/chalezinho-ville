@@ -31,7 +31,7 @@
    }
    if(version!==bootVersion)return;document.querySelector('#estadias-completas')?.remove();
    const main=document.querySelector('main[data-property-code],#property-detail')||document.querySelector('main');
-   const hero=main?.querySelector('.detail-hero');if(hero)hero.after(section);else{const target=document.querySelector('#experiencias,#estadias-completas');if(target)target.replaceWith(section);else document.querySelector('.hero')?.after(section)}
+   const hero=main?.querySelector('.chalet-overview,.detail-hero');if(hero)hero.after(section);else{const target=document.querySelector('#experiencias,#estadias-completas');if(target)target.replaceWith(section);else document.querySelector('.hero')?.after(section)}
   }catch(error){console.warn('Não foi possível carregar as estadias completas.',error);}
  }
  document.addEventListener('DOMContentLoaded',boot);document.addEventListener('ville:property-ready',()=>{document.querySelector('#estadias-completas')?.remove();boot()});
