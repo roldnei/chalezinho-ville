@@ -17,7 +17,8 @@
     });
     anchor.href = url.href;
   }
-  const form = document.querySelector('#home-chalet-search');
+  const detailForm = document.querySelector('#chalet-detail-search');
+  const form = detailForm || document.querySelector('#home-chalet-search');
   if (!form) {
     if (!valid(...incomingValues)) return;
     function preserveDetails() {
@@ -34,7 +35,8 @@
     return;
   }
 
-  const cards = [...document.querySelectorAll('.chalet-index-grid article')];
+  const cards = detailForm ? [form.closest('[data-chalet]')] : [...document.querySelectorAll('.chalet-index-grid article')];
+  const bookLink = detailForm && document.querySelector('.quote-book');
   const apartments = document.querySelector('.home-collection-switch a[href*="casas-e-apartamentos"]');
   const picker = form.closest('details');
   const period = document.querySelector('#chalet-period');
@@ -50,11 +52,16 @@
       else url.searchParams.delete(key);
     }
     if (url.href !== location.href) history.replaceState(history.state,'',url.href);
-    cards.forEach(card => datedLink(card.querySelector('a'),params));
+    if (detailForm) {
+      const selector = 'a[href*="reservar.html"],a.back-home,a[data-related-property-code],.chalet-related a';
+      document.querySelectorAll(selector).forEach(a => { if (a.origin === location.origin) datedLink(a,params); });
+    } else {
+      cards.forEach(card => datedLink(card.querySelector('a'),params));
     datedLink(apartments,params,['start','end','guests']);
     clear.hidden = !start.value && !end.value;
+    }
     picker.querySelector('summary').textContent = params ?
-      shortDay(start.value)+' – '+shortDay(end.value)+' · '+guests.value+(guests.value==='1'?' hóspede':' hóspedes') : 'Escolher datas';
+      shortDay(start.value)+' – '+shortDay(end.value)+' · '+guests.value+(guests.value==='1'?' hóspede':' hóspedes') : detailForm ? 'Escolher datas e ver preço' : 'Escolher datas';
   }
   function clearResults() {
     ++sequence;
@@ -62,6 +69,7 @@
     activeKey = '';
     cards.forEach(card => { card.querySelector('.chalet-quote').textContent = ''; });
     period.textContent = '';
+    if (bookLink) bookLink.hidden = true;
     selection(null);
   }
   function setMinimum() {
@@ -87,7 +95,7 @@
   }
   async function search() {
     if (!valid(start.value,end.value,guests.value)) return;
-    const params = new URLSearchParams(new FormData(form));
+    const params = new URLSearchParams(fields.map(key => [key,form.elements[key].value]));
     if (activeKey === params.toString()) return;
     activeKey = params.toString();
     const token = ++sequence;
@@ -97,7 +105,7 @@
     const timeout = setTimeout(() => request.abort(),65000);
     const nights = (Date.parse(end.value)-Date.parse(start.value))/86400000;
     selection(params);
-    period.textContent = 'Consultando os três chalés…';
+    period.textContent = detailForm ? 'Consultando o preço…' : 'Consultando os três chalés…';
     const query = new URLSearchParams({action:'search',start:start.value,end:end.value,guests:guests.value});
     try {
       const [response] = await Promise.all([fetch(window.CHALEZINHO_CONFIG.bookingEngine+'?'+query,
@@ -106,13 +114,15 @@
       if (token !== sequence) return;
       if (!response.ok || !data.ok || !Array.isArray(data.listings)) throw Error('search_unavailable');
       for (const card of cards) {
-        showQuote(card.querySelector('.chalet-quote'),data.listings.find(p => p.code === card.dataset.chalet),nights);
+        const property = data.listings.find(p => p.code === card.dataset.chalet);
+        showQuote(card.querySelector('.chalet-quote'),property,nights);
+        if (bookLink) bookLink.hidden = !(property?.available || property?.requestable);
       }
-      period.textContent = picker.querySelector('summary').textContent;
+      period.textContent = detailForm ? '' : picker.querySelector('summary').textContent;
     } catch {
       if (token !== sequence) return;
       activeKey = '';
-      period.textContent = 'Não foi possível consultar os preços. Toque em Ver chalés para tentar novamente.';
+      period.textContent = detailForm ? 'Consulta indisponível. Abra as datas e tente novamente.' : 'Não foi possível consultar os preços. Toque em Ver chalés para tentar novamente.';
     } finally { clearTimeout(timeout); }
   }
   function openLinkedPicker(){if(location.hash==='#home-date-picker')picker.open=true;}
@@ -125,10 +135,18 @@
     event.preventDefault();
     search();
     picker.open = false;
-    document.querySelector('#colecao').scrollIntoView({block:'start'});
+    document.querySelector('#colecao')?.scrollIntoView({block:'start'});
   });
-  clear.onclick = () => {form.reset();setMinimum();clearResults();};
+  if (clear) clear.onclick = () => {form.reset();setMinimum();clearResults();};
   document.querySelectorAll('a[href="#home-date-picker"]').forEach(a => a.addEventListener('click',() => {picker.open=true;}));
+  if (detailForm) {
+    // Ofertas e navegação móvel também podem chegar após a consulta inicial.
+    document.addEventListener('click', event => {
+      const a = event.target.closest('a[href*="reservar.html"]');
+      if (a && a.origin === location.origin && valid(start.value,end.value,guests.value))
+        datedLink(a,new URLSearchParams(fields.map(key => [key, form.elements[key].value])));
+    },true);
+  }
   if (valid(...incomingValues)) [start.value,end.value,guests.value] = incomingValues;
   setMinimum();
   if (start.value && end.value) search();
