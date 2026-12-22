@@ -29,7 +29,7 @@ import {guaranteeCoverage} from "../_shared/finance/guarantee-lifecycle.ts";
 import {guaranteeState} from "../_shared/finance/model.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { debitDevProject, debitPreviewOrigin, debitPreviewFunction, isDebitPreview, debitQuoteEligible, reconcileDebitOrder } from "./debit.ts";
+import { debitDevProject, debitPreviewFunction, allowedDebitPreviewOrigins, isDebitPreview, debitQuoteEligible, reconcileDebitOrder } from "./debit.ts";
 import { createPagBankSandbox3DSSession, validDebitAuthentication, getPagBankCardPublicKey, pagBankInstallmentPlans, tokenizePagBankCard, validPagBankCustomerName } from "./pagbank.ts";
 
 const corsHeaders = {
@@ -50,6 +50,7 @@ const admin = createClient(projectUrl, serviceKey, {auth:{persistSession:false,a
 const pjPreview=(req:Request)=>projectUrl===debitDevProject&&new URL(req.url).pathname.split("/").at(-1)===debitPreviewFunction;
 const sandboxTokenForRequest=(req:Request)=>Deno.env.get(pjPreview(req)?"PAGBANK_PJ_SANDBOX_TOKEN":"PAGBANK_SANDBOX_TOKEN")||"";
 const sandboxWebhook=(req:Request)=>pjPreview(req)?"pagbank-pj-webhook":"pagbank-webhook";
+const merchantScopeForRequest=(req:Request)=>pjPreview(req)?"pagbank_pj_sandbox":"legacy_sandbox";
 const {reservationRefundAction,reservationRefundStatus,reservationCancelRequest}=reservationRefundService({admin,currentUser,userIsAdmin,json,sandboxTokenForRequest});
 
 const experienceCredit=experienceCreditService({admin,currentUser,userIsAdmin,json});
@@ -646,7 +647,7 @@ const captchaSettings = () => checkoutCaptchaSettings(name => Deno.env.get(name)
 async function checkoutCaptchaError(req:Request,body:any,action:CheckoutCaptchaAction){
   const origin=req.headers.get("origin");
   const settings=captchaSettings();
-  if(settings&&isDebitPreview(projectUrl,req.url,origin)) settings.hosts.push(new URL(debitPreviewOrigin).hostname);
+  if(settings&&isDebitPreview(projectUrl,req.url,origin)) settings.hosts.push(new URL(origin!).hostname);
   const error=await verifyCheckoutCaptcha(settings,origin,body?.recaptcha_token,action);
   return error?json({ok:false,error},error==="checkout_captcha_unavailable"?503:403):null;
 }
@@ -871,7 +872,7 @@ async function startPayment(req:Request,body:any,development:boolean){
     installments:method==="card"||debit?Number(installments):null,
     amount_cents:chargedAmount,
     status:"awaiting_payment",idempotency_key:paymentIdempotency,
-    metadata:{development:true,environment:sandbox?"sandbox":"mock",
+    metadata:{development:true,environment:sandbox?"sandbox":"mock",merchant_scope:merchantScopeForRequest(req),
       base_amount_cents:baseAmount,buyer_interest_cents:buyerInterest}
   }).select().single();
   if(payErr) return json({ok:false,error:"payment_create_failed"},500);
@@ -923,7 +924,7 @@ async function startPayment(req:Request,body:any,development:boolean){
       // Persist the provider IDs first. If vaulting fails after a successful
       // charge, status reconciliation can still find the payment safely.
       const {error:saveError}=await admin.from("payments").update({provider_payment_id:result.chargeId,
-        metadata:{development:true,environment:"sandbox",order_id:result.orderId,
+        metadata:{development:true,environment:"sandbox",merchant_scope:merchantScopeForRequest(req),order_id:result.orderId,
           base_amount_cents:baseAmount,buyer_interest_cents:buyerInterest}}).eq("id",payment.id);
       if(saveError) throw new Error("pagbank_payment_save_failed");
       if(needsGuarantee&&method==="card"){
@@ -2065,7 +2066,7 @@ async function startPostBookingPayment(req:Request,body:any,development:boolean)
     const phone=digits.startsWith("55")&&digits.length>=12?digits.slice(2):digits;
     try{
       const {data:amountSaved,error:amountError}=await admin.from("payments").update({amount_cents:chargeTotal,
-        metadata:{...(payment.metadata||{}),environment:"sandbox",base_amount_cents:baseAmount,
+        metadata:{...(payment.metadata||{}),environment:"sandbox",merchant_scope:merchantScopeForRequest(req),base_amount_cents:baseAmount,
           buyer_interest_cents:buyerInterest}}).eq("id",paymentId)
         .eq("status","awaiting_payment").is("provider_payment_id",null).select("id").maybeSingle();
       if(amountError||!amountSaved) throw new Error("payment_state_changed");
@@ -2079,7 +2080,7 @@ async function startPostBookingPayment(req:Request,body:any,development:boolean)
       const gateway=paymentGateway("pagbank_sandbox",token);
       const result=await (method==="pix"?gateway.createPix(orderInput):gateway.createCardPayment(orderInput));
       const {error:saveError}=await admin.from("payments").update({provider_payment_id:result.chargeId,
-        metadata:{...(payment.metadata||{}),environment:"sandbox",order_id:result.orderId,
+        metadata:{...(payment.metadata||{}),environment:"sandbox",merchant_scope:merchantScopeForRequest(req),order_id:result.orderId,
           base_amount_cents:baseAmount,buyer_interest_cents:buyerInterest}}).eq("id",paymentId);
       if(saveError) throw saveError;
       if(result.status!=="WAITING") await reconcileSandboxCharge(paymentId,result.chargeId,token,result.orderId,true);
@@ -2178,7 +2179,7 @@ Deno.serve(async(req)=>{
     const action=prefixed?String(rawAction).slice(8):rawAction;
     // The PJ sandbox credential belongs only to this DEV checkout preview.
     // PagBank's server-to-server debit notification has no browser Origin.
-    if(pjPreview(req)&&action!=="pagbank_debit_notification"&&req.headers.get("origin")!==debitPreviewOrigin)
+    if(pjPreview(req)&&action!=="pagbank_debit_notification"&&!allowedDebitPreviewOrigins.includes(req.headers.get("origin")||""))
       return json({ok:false,error:"pj_preview_origin_required"},403);
     if(consultation&&!consultationActions.has(action))return json({ok:false,error:'consultation_operation_not_allowed'},403);
     // Production can expose only the explicitly prepared consultation and core
@@ -2202,7 +2203,7 @@ Deno.serve(async(req)=>{
        origin==="https://chalezinho-ville-git-fix-reservation-f-9818b3-roldneicosta-4140.vercel.app" ||
         origin==="https://chalezinho-ville-git-ux-pms-e2e-issue-14-roldneicosta-4140.vercel.app" ||
        origin==="https://chalezinho-ville-git-dev-recaptcha-roldneicosta-4140.vercel.app" ||
-       origin===debitPreviewOrigin ||
+       allowedDebitPreviewOrigins.includes(origin) ||
        origin==="https://chalezinho-ville-git-feature-guest-directory-roldneicosta-4140.vercel.app" ||
        origin==="https://chalezinho-ville-git-integracao-pagbank-roldneicosta-4140.vercel.app" ||
        origin==="https://chalezinho-ville-8q4qwux69-roldneicosta-4140.vercel.app" ||

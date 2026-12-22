@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.pagbank-pj-webhook]
 verify_jwt = false
+
+[functions.guarantee-preview-pj]
+verify_jwt = false

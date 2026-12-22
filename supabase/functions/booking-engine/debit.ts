@@ -2,10 +2,12 @@ import { getPagBankOrderCharge } from "./pagbank.ts";
 
 export const debitDevProject = "https://pxfqmnhqodqyaaqeyjgr.supabase.co";
 export const debitPreviewOrigin = "https://chalezinho-ville-git-feat-dev-debito-3ds-roldneicosta-4140.vercel.app";
+export const pjPreviewOrigin = "https://chalezinho-ville-git-codex-pagbank-pj-dcfebe-roldneicosta-4140.vercel.app";
+export const allowedDebitPreviewOrigins = [debitPreviewOrigin,pjPreviewOrigin];
 export const debitPreviewFunction = "booking-engine-debito";
 
 export function isDebitPreview(projectUrl: string, requestUrl: string, origin: string | null) {
-  return projectUrl === debitDevProject && origin === debitPreviewOrigin &&
+  return projectUrl === debitDevProject && allowedDebitPreviewOrigins.includes(origin||"") &&
     new URL(requestUrl).pathname.split("/").at(-1) === debitPreviewFunction;
 }
 

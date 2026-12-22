@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPagBankSandbox3DSSession, pagBankOrder} from '../supabase/functions/booking-engine/pagbank.ts';
 import {paymentGateway} from '../supabase/functions/_shared/finance/gateway.ts';
-import {debitDevProject, debitPreviewOrigin, debitQuoteEligible, debitOrderEvidence, isDebitPreview} from '../supabase/functions/booking-engine/debit.ts';
+import {debitDevProject, debitPreviewOrigin, pjPreviewOrigin, debitQuoteEligible, debitOrderEvidence, isDebitPreview} from '../supabase/functions/booking-engine/debit.ts';
 
 const paymentId = '2ca148bb-5f5a-4707-883a-bf880b90226e';
 const reference = paymentId.replaceAll('-', '');
@@ -22,6 +22,8 @@ const input = {
 test('debit is isolated to the exact Supabase DEV preview route and lodging without a guarantee', () => {
   const endpoint = debitDevProject + '/functions/v1/booking-engine-debito';
   assert.equal(isDebitPreview(debitDevProject, endpoint, debitPreviewOrigin), true);
+  assert.equal(isDebitPreview(debitDevProject, endpoint, pjPreviewOrigin), true);
+  assert.equal(isDebitPreview(debitDevProject, endpoint, pjPreviewOrigin.replace('.vercel.app','.example.com')), false);
   assert.equal(isDebitPreview('https://irxsaladqhbzhkoaclxy.supabase.co', endpoint, debitPreviewOrigin), false);
   assert.equal(isDebitPreview(debitDevProject, endpoint.replace(/-debito$/, ''), debitPreviewOrigin), false);
   assert.equal(isDebitPreview(debitDevProject, endpoint, 'https://example.com'), false);

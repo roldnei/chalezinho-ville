@@ -51,7 +51,7 @@ if(process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='feat
 if(process.env.VILLE_PJ_CHECKOUT_PREVIEW==='true'){
  if(release.environment!=='development'||release.profile!=='checkout-development'||release.ref!=='pxfqmnhqodqyaaqeyjgr')
   throw Error('A prévia PJ exige o projeto Supabase DEV.');
- config+='\nwindow.CHALEZINHO_CONFIG.debitPreview=true;window.CHALEZINHO_CONFIG.checkoutPaymentEngine=window.CHALEZINHO_CONFIG.bookingEngine=window.CHALEZINHO_CONFIG.refundEngine=window.CHALEZINHO_CONFIG.supabaseUrl+"/functions/v1/booking-engine-debito";\n';
+ config+='\nwindow.CHALEZINHO_CONFIG.debitPreview=true;window.CHALEZINHO_CONFIG.checkoutPaymentEngine=window.CHALEZINHO_CONFIG.bookingEngine=window.CHALEZINHO_CONFIG.refundEngine=window.CHALEZINHO_CONFIG.supabaseUrl+"/functions/v1/booking-engine-debito";window.CHALEZINHO_CONFIG.guaranteeEngine=window.CHALEZINHO_CONFIG.supabaseUrl+"/functions/v1/guarantee-preview-pj";\n';
 }
 await writeFile(new URL('app-config.js',out),config);
 // This page is rendered by api/rental-page from the current public PMS catalog.

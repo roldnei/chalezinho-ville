@@ -9,6 +9,7 @@ import {reconcileGuarantee,requestGuaranteeRefund,retryGuaranteeRefund} from "..
 
 const projectUrl=Deno.env.get("SUPABASE_URL")!;
 const token=Deno.env.get("PAGBANK_SANDBOX_TOKEN")||"";
+const targetMerchantScope="legacy";
 const admin=createClient(projectUrl,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
 const headers={"Content-Type":"application/json","Cache-Control":"no-store",
   "Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,apikey,content-type,x-chalezinho-env",
@@ -49,6 +50,17 @@ async function isAdmin(userId:string){
   return data?.role==="admin";
 }
 async function loadGuarantee(guaranteeId:string){return loadGuaranteeLifecycle(admin,guaranteeId);}
+function paymentInScope(payment:any){
+  const scope=payment?.metadata?.merchant_scope==="pagbank_pj_sandbox"?"pj":"legacy";
+  return scope===targetMerchantScope;
+}
+async function guaranteeInScope(guarantee:any){
+  const {data,error}=await admin.from("payments").select("metadata")
+    .eq("reservation_id",guarantee.reservation_id).eq("provider","pagbank_sandbox")
+    .order("created_at",{ascending:true}).limit(1).maybeSingle();
+  if(error)throw new Error("guarantee_scope_unavailable");
+  return data?paymentInScope(data):targetMerchantScope==="legacy";
+}
 function publicState(g:any){return {id:g.id,status:g.status,amount_cents:Number(g.amount_cents),
   captured_amount_cents:Number(g.captured_amount_cents),capture_before:g.provider_capture_before,
   provider_error_code:g.provider_error_code||null,attention_code:g.attention_code||null,coverage:guaranteeCoverage(g,g.reservations)};}
@@ -74,7 +86,7 @@ async function reconcile(g:any){
 async function authorizeDueGuarantees(guaranteeId?:string){
   if(!token)return reply({ok:false,error:"pagbank_sandbox_not_configured"},503);
   await admin.rpc("purge_unconfirmed_guarantee_tokens");
-  let query=admin.from("guarantees").select("id,reservations!inner(status,check_in,check_out)")
+  let query=admin.from("guarantees").select("id,reservation_id,reservations!inner(status,check_in,check_out)")
     .in("status",["pending","guaranteed"]).eq("reservations.status","confirmed")
     .gte("reservations.check_out",new Date().toISOString().slice(0,10))
     .lte("reservations.check_in",new Date(Date.now()+3*86400000).toISOString().slice(0,10))
@@ -84,6 +96,7 @@ async function authorizeDueGuarantees(guaranteeId?:string){
   if(error)return reply({ok:false,error:"guarantees_unavailable"},503);
   const results=[];
   for(const g of rows||[]) {
+    if(!await guaranteeInScope(g))continue;
     try{results.push(await authorizeGuarantee(admin,g.id,paymentGateway("pagbank_sandbox",token),projectUrl+"/functions/v1/pagbank-webhook"));}
     catch{results.push({id:g.id,status:"reconciliation_pending"});}
   }
@@ -115,6 +128,7 @@ async function maintainFinance(){
   if(refundPaymentError)return reply({ok:false,error:'refunds_unavailable'},503);
   const paymentBatch=[...new Map([...(payments||[]),...(refundPayments||[])].map(p=>[p.id,p])).values()];
   for(const p of paymentBatch){
+    if(!paymentInScope(p))continue;
     try{
       const charge=await gateway.getPayment(p.provider_payment_id,p.metadata?.order_id);
       if(charge.id!==p.provider_payment_id||charge.amount?.currency!=='BRL'||charge.amount.value!==Number(p.amount_cents))
@@ -139,6 +153,7 @@ async function maintainFinance(){
   for(const id of new Set<string>((openGuaranteeRefunds||[]).map((x:any)=>String(x.guarantee_id))))refundGuarantees.push(await loadGuarantee(id));
   const guaranteeBatch=[...new Map([...(rows||[]),...refundGuarantees.filter(Boolean)].map(g=>[g.id,g])).values()];
   for(const g of guaranteeBatch){
+    if(!await guaranteeInScope(g))continue;
     try{
       const current=await reconcile(g);
       // Only cancelled bookings with no incident can release automatically.
@@ -177,6 +192,7 @@ async function handler(req:Request){
   if(!id(body?.guarantee_id))return reply({ok:false,error:"invalid_guarantee"},400);
   let g=await loadGuarantee(String(body.guarantee_id));
   if(!g)return reply({ok:false,error:"not_found"},404);
+  if(!await guaranteeInScope(g))return reply({ok:false,error:"not_found"},404);
   const owner=g.reservations?.user_id===user.id,manager=await isAdmin(user.id);
   if(!owner&&!manager)return reply({ok:false,error:"not_found"},404);
   if(action==="status"){
