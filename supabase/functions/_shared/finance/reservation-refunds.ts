@@ -3,7 +3,7 @@ import {paymentGateway} from './gateway.ts';
 import {calculateCancellationRefund} from "../../booking-engine/refund-policy.ts";
 import {evaluateRefundPrecheck} from "../../booking-engine/pagbank.ts";
 export function reservationRefundService(context:any){
-const {admin,currentUser,userIsAdmin,json}=context;
+const {admin,currentUser,userIsAdmin,json,sandboxTokenForRequest}=context;
 async function reservationRefundAction(req:Request,body:any,development:boolean){
   if(!development) return json({ok:false,error:"development_only"},403);
   const user=await currentUser(req);
@@ -150,7 +150,7 @@ async function reservationRefundAction(req:Request,body:any,development:boolean)
   if(!["approve","reconcile","preflight","retry"].includes(operation)) return json({ok:false,error:"invalid_operation"},400);
   if(operation==="preflight"&&due===0&&cancellation.kind==="policy_cancellation")
     return json({ok:true,ready:true,checks:[],refund_due_cents:0});
-  const token=Deno.env.get("PAGBANK_SANDBOX_TOKEN")||"";
+  const token=sandboxTokenForRequest(req);
   const gateway=paymentGateway('pagbank_sandbox',token);
   // A zero-value policy cancellation makes no provider request.
   if(!token&&!(operation==="approve"&&due===0&&cancellation.kind==="policy_cancellation"))

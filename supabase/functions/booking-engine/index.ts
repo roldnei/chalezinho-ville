@@ -47,7 +47,10 @@ const projectUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const admin = createClient(projectUrl, serviceKey, {auth:{persistSession:false,autoRefreshToken:false}});
-const {reservationRefundAction,reservationRefundStatus,reservationCancelRequest}=reservationRefundService({admin,currentUser,userIsAdmin,json});
+const pjPreview=(req:Request)=>projectUrl===debitDevProject&&new URL(req.url).pathname.split("/").at(-1)===debitPreviewFunction;
+const sandboxTokenForRequest=(req:Request)=>Deno.env.get(pjPreview(req)?"PAGBANK_PJ_SANDBOX_TOKEN":"PAGBANK_SANDBOX_TOKEN")||"";
+const sandboxWebhook=(req:Request)=>pjPreview(req)?"pagbank-pj-webhook":"pagbank-webhook";
+const {reservationRefundAction,reservationRefundStatus,reservationCancelRequest}=reservationRefundService({admin,currentUser,userIsAdmin,json,sandboxTokenForRequest});
 
 const experienceCredit=experienceCreditService({admin,currentUser,userIsAdmin,json});
 const villegram=villegramService({admin,currentUser,userIsAdmin,json});
@@ -126,7 +129,7 @@ async function installmentOptions(req:Request,body:any,development:boolean){
   const indicative=!actualBin;
   const bin=actualBin||"552100";
   if(!/^\d{6}(\d{2})?$/.test(bin)) return json({ok:false,error:"invalid_card_bin"},400);
-  const token=Deno.env.get("PAGBANK_SANDBOX_TOKEN")||"";
+  const token=sandboxTokenForRequest(req);
   if(!token) return json({ok:false,error:"pagbank_sandbox_not_configured"},503);
   let amount=0,propertyId=0,expiresAt="";
   if(body?.quote_option_id){
@@ -655,7 +658,7 @@ async function debitSession(req:Request,body:any,development:boolean){
   if(!user)return json({ok:false,error:"authentication_required"},401);
   const captchaError=await checkoutCaptchaError(req,body,"checkout_payment");
   if(captchaError)return captchaError;
-  const token=Deno.env.get("PAGBANK_SANDBOX_TOKEN")||"";
+  const token=sandboxTokenForRequest(req);
   if(!token)return json({ok:false,error:"pagbank_sandbox_not_configured"},503);
   const [settings,identity,quote]=await Promise.all([
     admin.from("payment_settings").select("active_provider,card_enabled").eq("id",1).single(),
@@ -684,7 +687,7 @@ async function debitNotification(req:Request,body:any){
   if(projectUrl!==debitDevProject||new URL(req.url).pathname.split("/").at(-1)!==debitPreviewFunction)
     return json({ok:false,error:"not_allowed"},403);
   if(req.method!=="POST")return json({ok:false,error:"method_not_allowed"},405);
-  const token=Deno.env.get("PAGBANK_SANDBOX_TOKEN")||"";
+  const token=sandboxTokenForRequest(req);
   const orderId=String(body?.id||"");
   const chargeId=String(body?.charges?.[0]?.id||"");
   const ref=String(body?.reference_id||"").match(/^([a-f0-9]{8})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{12})$/);
@@ -706,7 +709,7 @@ async function startPayment(req:Request,body:any,development:boolean){
   if(!development) return json({ok:false,error:"payment_provider_not_ready"},409);
   const {quote_id,quote_option_id,guest_name,guest_email,guest_phone,guests,travel_purpose_code,accepted_document_ids=[],method="mock",installments=1}=body||{};
   const sandbox=development && body?.provider==="pagbank_sandbox";
-  const sandboxToken=Deno.env.get("PAGBANK_SANDBOX_TOKEN")||"";
+  const sandboxToken=sandboxTokenForRequest(req);
   if(development&&!sandbox) return json({ok:false,error:"pagbank_sandbox_required"},409);
   if(body?.provider && body.provider!=="pagbank_sandbox") return json({ok:false,error:"invalid_provider"},400);
   if(sandbox && !sandboxToken) return json({ok:false,error:"pagbank_sandbox_not_configured"},503);
@@ -900,7 +903,7 @@ async function startPayment(req:Request,body:any,development:boolean){
         authenticationId:debit?body.authentication_id:undefined,
         storeCard:needsGuarantee&&method==="card",installments:Number(installments),
         buyerInterest:buyerInterest?{total:buyerInterest,installments:Number(selectedPlan.buyer_interest_installments)}:undefined,
-        notificationUrl:projectUrl+"/functions/v1/"+(debit?debitPreviewFunction+"?action=pagbank_debit_notification":"pagbank-webhook")};
+        notificationUrl:projectUrl+"/functions/v1/"+(debit?debitPreviewFunction+"?action=pagbank_debit_notification":sandboxWebhook(req))};
       gateway.validatePayment(order);
     }catch{return json({ok:false,error:"pagbank_customer_invalid",payment_id:payment.id},400)}
     try{
@@ -966,7 +969,7 @@ async function sandboxPaymentStatus(req:Request,body:any,development:boolean){
   if(!development) return json({ok:false,error:"not_allowed"},403);
   const user=await currentUser(req);
   if(!user) return json({ok:false,error:"authentication_required"},401);
-  const token=Deno.env.get("PAGBANK_SANDBOX_TOKEN")||"";
+  const token=sandboxTokenForRequest(req);
   let paymentQuery=admin.from("payments")
     .select("id,user_id,provider,provider_payment_id,status,metadata,amount_cents,method,reservations(status)")
     .eq("user_id",user.id).eq("provider","pagbank_sandbox");
@@ -2002,7 +2005,7 @@ async function startPostBookingPayment(req:Request,body:any,development:boolean)
   try{assertPaymentMethod(settings,method)}catch(e){return json({ok:false,error:(e as Error).message},409)}
   if(method==="card"&&(!Number.isInteger(installments)||installments>12))
     return json({ok:false,error:"invalid_installments"},400);
-  const token=Deno.env.get("PAGBANK_SANDBOX_TOKEN")||"";
+  const token=sandboxTokenForRequest(req);
   if(sandbox&&!token) return json({ok:false,error:"pagbank_sandbox_not_configured"},503);
   if(sandbox&&method==="card"&&typeof body?.encrypted_card!=="string")
     return json({ok:false,error:"encrypted_card_required"},400);
@@ -2072,7 +2075,7 @@ async function startPostBookingPayment(req:Request,body:any,development:boolean)
           phone:{area:phone.slice(0,2),number:phone.slice(2)}},method:method as "pix"|"card",
         expiresAt:expiry,encryptedCard:body?.encrypted_card,installments,
         buyerInterest:buyerInterest?{total:buyerInterest,installments:Number(plan.buyer_interest_installments)}:undefined,
-        notificationUrl:projectUrl+"/functions/v1/pagbank-webhook"};
+        notificationUrl:projectUrl+"/functions/v1/"+sandboxWebhook(req)};
       const gateway=paymentGateway("pagbank_sandbox",token);
       const result=await (method==="pix"?gateway.createPix(orderInput):gateway.createCardPayment(orderInput));
       const {error:saveError}=await admin.from("payments").update({provider_payment_id:result.chargeId,
@@ -2173,6 +2176,10 @@ Deno.serve(async(req)=>{
     // All public reads on PROD are forced to the non-persisting consultation path.
     const consultation=prefixed||target==='production'&&consultationActions.has(String(rawAction));
     const action=prefixed?String(rawAction).slice(8):rawAction;
+    // The PJ sandbox credential belongs only to this DEV checkout preview.
+    // PagBank's server-to-server debit notification has no browser Origin.
+    if(pjPreview(req)&&action!=="pagbank_debit_notification"&&req.headers.get("origin")!==debitPreviewOrigin)
+      return json({ok:false,error:"pj_preview_origin_required"},403);
     if(consultation&&!consultationActions.has(action))return json({ok:false,error:'consultation_operation_not_allowed'},403);
     // Production can expose only the explicitly prepared consultation and core
     // PMS operations. Spoofed development headers never unlock the financial code.
@@ -2339,7 +2346,7 @@ const {data:paymentIdentity,error:paymentIdentityError}=await admin.rpc("guest_p
     if(action==="pagbank_sandbox_card_key"){
       if(!development) return json({ok:false,error:"not_allowed"},403);
       if(!await currentUser(req)) return json({ok:false,error:"authentication_required"},401);
-      const token=Deno.env.get("PAGBANK_SANDBOX_TOKEN")||"";
+      const token=sandboxTokenForRequest(req);
       if(!token) return json({ok:false,error:"pagbank_sandbox_not_configured"},503);
       return json({ok:true,public_key:await getPagBankCardPublicKey(token)});
     }
