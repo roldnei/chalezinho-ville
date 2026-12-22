@@ -63,3 +63,12 @@
 .booking-promotion .promotion-date-status{font-weight:500}
 @media(max-width:600px){.home-promotions{margin:18px 0 24px}.home-promotions-grid{gap:10px}.home-promo-photo{height:112px}.home-promo-body{padding:12px 10px;gap:8px}.home-promo-title{font-size:21px}.home-promo-period,.home-promo-benefit{font-size:11px;line-height:1.45}.home-promo-cta{min-height:34px;font-size:11px;gap:5px}.hero .home-promotions h2{font-size:10px;letter-spacing:.15em}.hero .home-promotions-note{font-size:10px}.booking-promotion{padding:16px}}
 @media(max-width:360px){.home-promotions-grid{gap:8px}.home-promo-photo{height:96px}.home-promo-title{font-size:19px}.home-promo-body{padding:11px 9px}.home-promo-cta{font-size:10px}}
+
+/* A compact offer beside the chalet introduction. */
+.detail-hero .chalet-promo-flyer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:7px;max-width:580px;margin:10px 0 14px;font:400 13px/1.35 'DM Sans',sans-serif}
+.detail-hero .chalet-promo-flyer a{display:flex;align-items:center;gap:10px;background:#183826;color:#fff5e3;border:1px solid #c4a269;border-radius:10px;text-align:left;text-decoration:none;padding:7px;min-height:54px;box-sizing:border-box}
+.detail-hero .chalet-promo-flyer img{width:48px;height:48px;flex:none;object-fit:cover;border-radius:6px}
+.detail-hero .chalet-promo-flyer strong{display:block;color:#ffe0a1;font:600 16px/1.25 'DM Sans',sans-serif}
+.detail-hero .chalet-promo-flyer a:hover strong{text-decoration:underline}
+.detail-hero .chalet-promo-flyer a:focus-visible{outline:3px solid #ffe0a1;outline-offset:2px}
+.detail-hero .chalet-promo-flyer [data-promotion-state="ended"]{display:none}

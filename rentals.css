@@ -13,3 +13,36 @@ body.rental-gallery-open{overflow:hidden}.rental-lightbox{position:fixed;inset:0
 @media(max-width:900px){.rental-header{flex-wrap:wrap}.rental-header nav{order:3;width:100%;justify-content:flex-start}.rental-search-shortcut{margin-left:auto}}
 @media(max-width:600px){.rental-header{display:flex;align-items:center;gap:14px;padding:16px 20px}.rental-header nav{font-size:12px;margin-top:0;gap:10px 16px}.rental-search-shortcut{padding:10px;min-width:44px}.rental-search-shortcut span{display:none}.rental-search-entry{padding:24px 20px 4px;scroll-margin-top:155px}.search-entry-heading h2{font-size:21px}.rental-search label{font-size:14px}.rental-hero-copy{padding:32px 24px}.rental-hero h1{font-size:39px}.rental-hero-image{min-height:300px}.rental-discover{padding-top:38px;scroll-margin-top:145px}.rental-filters{margin-top:0}.rental-photo-label{top:12px;left:12px}.rental-carousel-controls{left:10px;right:10px;bottom:10px;gap:8px}.rental-carousel-controls button{font-size:14px;padding:8px 12px}.rental-gallery{scroll-margin-top:145px}.lightbox-heading{padding:14px 16px;gap:12px}.lightbox-heading strong{font-size:14px}.rental-lightbox button{padding:10px 14px}.lightbox-controls{padding:16px 16px max(20px,env(safe-area-inset-bottom));gap:12px}.rental-showcase{padding:30px 0}.rental-showcase-heading{display:block}.rental-showcase h2{font-size:32px}.rental-showcase-heading>a{margin-top:15px}.rental-showcase-heading p{font-size:15px}.rental-period-card{flex-basis:280px}.rental-period-card>div:not(.bf-rental-photo){padding:20px}.detail-consult{scroll-margin-top:155px}}
 @media(max-width:360px){.rental-search,.detail-consult .rental-search{grid-template-columns:1fr}.rental-search button{width:100%}}
+
+/* Compact property index; the full gallery and booking terms live on the detail page. */
+.catalog-browse{max-width:1200px;margin:auto;padding:clamp(20px,4vw,48px) clamp(16px,4vw,48px) 48px}
+.catalog-browse h1{font-size:clamp(26px,3.5vw,44px);letter-spacing:-.035em;margin:0 0 18px}
+.catalog-search{max-width:780px;scroll-margin-top:145px}
+.catalog-search summary{display:flex;align-items:center;gap:12px;width:fit-content;min-width:280px;min-height:46px;padding:10px 20px;border:1px solid #b9c9be;border-radius:28px;background:white;color:#244943;cursor:pointer;font-weight:600;list-style:none}
+.catalog-search summary::-webkit-details-marker{display:none}
+.catalog-search summary:focus-visible{outline:3px solid #a0623d;outline-offset:3px}
+.catalog-search .rental-search{margin-top:10px;padding:14px;border-radius:14px}
+.catalog-browse .rental-status{min-height:0;margin:8px 0 0}
+.catalog-browse .rental-status:empty{display:none}
+.catalog-browse .rental-filters{gap:8px;margin:14px 0 20px;align-items:center}
+.catalog-browse .rental-filters label{border:1px solid #cbd4cb;border-radius:20px;padding:5px 11px;font-size:13px;min-height:36px}
+.catalog-browse .rental-filters label:has(:checked){background:#e3eee6;border-color:#466c56}
+.catalog-browse .rental-filters input{width:14px;height:14px;margin:0}
+.catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 18px}
+.catalog-card{min-width:0}
+.catalog-card a{display:block;text-decoration:none;border-radius:14px}
+.catalog-cover{aspect-ratio:1.4;overflow:hidden;border-radius:14px;background:#e4e9e2}
+.catalog-cover img{width:100%;height:100%;object-fit:cover}
+.catalog-card h2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 clamp(15px,1.4vw,19px)/1.25 'DM Sans',sans-serif;letter-spacing:-.02em;margin:10px 0 4px}
+.catalog-card a:hover h2{text-decoration:underline;text-underline-offset:3px}
+.catalog-card p{font-size:14px;line-height:1.4;color:#52645c;margin:2px 0}
+.catalog-card .catalog-total,.catalog-card .catalog-availability{margin-top:6px}
+.catalog-total strong{color:#203e32}
+@media(max-width:680px){
+ .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
+ .catalog-cover{aspect-ratio:1.12}
+ .catalog-search summary{width:100%;min-width:0}
+ .catalog-card p{font-size:13px}
+ .catalog-browse h1{max-width:20em}
+}
+.catalog-browse [hidden]{display:none}

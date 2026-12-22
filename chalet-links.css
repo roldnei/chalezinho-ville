@@ -11,3 +11,19 @@
 main>.chalet-alternatives{max-width:1280px;margin:0 auto;padding:20px 6vw}
 @media(min-width:801px){.collection .cards .chalet-alternatives{padding:18px 28px}.chalet-alternative-list{gap:16px}}
 @media(prefers-reduced-motion:reduce){.chalet-alternative img{transition:none}}
+
+@media (max-width: 800px) {
+  .chalet-page > .detail-header {
+    position: relative;
+    inset: auto;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 12px 6vw;
+    background: #191713;
+  }
+  .chalet-page .detail-hero {
+    min-height: auto;
+    padding-block: 24px 36px;
+  }
+}

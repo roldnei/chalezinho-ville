@@ -1,0 +1,31 @@
+.chalet-page > .detail-header {position:relative;inset:auto;background:#191713;padding-block:12px}
+.chalet-overview {max-width:1180px;margin:auto;padding:clamp(12px, 3vw, 36px) 5vw;background:#191713;color:#fff7ec}
+.overview-title h1 {margin:0;font-size:clamp(2rem,5vw,4rem);line-height:1.06}
+.overview-title p {margin:4px 0 12px;color:#e2d5bf;font-size:.9rem}
+.overview-layout {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start;gap:clamp(12px,2vw,28px)}
+.overview-photos {position:relative;min-width:0;border-radius:14px;overflow:hidden;background:#302b24}
+.overview-track {display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.overview-track::-webkit-scrollbar {display:none}
+.overview-track img {flex:0 0 100%;width:100%;min-width:0;height:clamp(250px,34vw,450px);object-fit:cover;scroll-snap-align:start}
+.overview-controls {position:absolute;bottom:8px;right:8px;display:flex;align-items:center;border-radius:30px;background:#171510e8;color:white;font:600 .8rem system-ui}
+.overview-controls button {height:44px;width:44px;border:0;background:transparent;color:white;font-size:1.6rem;cursor:pointer}
+.overview-info {min-width:0}
+#chalet-date-picker {border:1px solid #968561;border-radius:12px;background:#29271f}
+#chalet-date-picker summary {padding:13px 16px;cursor:pointer;font-weight:650}
+#chalet-detail-search {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 12px 12px}
+#chalet-detail-search label {display:grid;gap:3px;color:#f2e7d5;font-size:.84rem}
+#chalet-detail-search :is(input,select,button) {min-width:0;box-sizing:border-box;width:100%;border-radius:7px;padding:7px;min-height:40px;font:inherit}
+#chalet-detail-search button {align-self:end;background:#e4cc9a;color:#241e14;font-weight:bold;cursor:pointer}
+.overview-result {display:grid;gap:3px;font-size:.92rem}
+.overview-result :is(.chalet-quote,#chalet-period):not(:empty) {margin-top:5px}
+.overview-result .quote-book {color:#eed5a5;text-decoration:underline}
+.overview-info .chalet-promo-flyer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0;width:100%;max-width:none}
+.overview-info .chalet-promo-flyer a {display:block;min-width:0;padding:8px 9px;border:1px solid #776238;border-radius:9px;background:#18271c;color:#efe9de;font:400 .78rem/1.3 system-ui}
+.overview-info .chalet-promo-flyer a[hidden],.overview-result [hidden]{display:none}
+.overview-info .chalet-promo-flyer img {display:none}
+.overview-info .chalet-promo-flyer strong {display:block;font-size:.9rem;color:#f0d59d}
+.overview-shortcuts {display:flex;flex-wrap:wrap;gap:2px 12px}
+.overview-shortcuts a {color:#e3d4bb;text-decoration:underline;text-underline-offset:3px;font-size:.82rem;padding:5px 0}
+.chalet-page :is(#horarios,#comodidades,#house-rules-title){scroll-margin-top:15px}
+@media(max-width:700px){.overview-layout{grid-template-columns:minmax(0,1fr);gap:10px}.overview-track img{height:clamp(160px,31svh,295px)}}
+.overview-info > .chalet-alternatives {padding:12px 0 0;border:0}
