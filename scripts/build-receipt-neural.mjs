@@ -12,7 +12,7 @@ export const receiptModels=[
 ];
 export async function buildReceiptNeural(directory){
  await mkdir(directory,{recursive:true});const sdk=dirname(fileURLToPath(import.meta.resolve('@paddleocr/paddleocr-js'))),ort=dirname(dirname(fileURLToPath(import.meta.resolve('onnxruntime-web'))));
- await build({stdin:{contents:"export {PaddleOCR} from '@paddleocr/paddleocr-js';",resolveDir:new URL('../',import.meta.url).pathname},bundle:true,format:'esm',platform:'browser',external:['fs','path','crypto','module'],outfile:new URL('paddle.mjs',directory).pathname,minify:true,legalComments:'linked'});
+ await build({stdin:{contents:"export {PaddleOCR} from '@paddleocr/paddleocr-js';",resolveDir:fileURLToPath(new URL('../',import.meta.url))},bundle:true,format:'esm',platform:'browser',external:['fs','path','crypto','module'],outfile:fileURLToPath(new URL('paddle.mjs',directory)),minify:true,legalComments:'linked'});
  const workers=(await readdir(join(sdk,'assets'))).filter(name=>/^worker-entry-.*\.js$/.test(name));if(workers.length!==1)throw Error('Unexpected Paddle worker assets');await copyFile(join(sdk,'assets',workers[0]),new URL('worker.js',directory));
  await mkdir(new URL('ort/',directory),{recursive:true});for(const name of await readdir(join(ort,'dist')))if(/^ort-wasm-simd-threaded\.jsep\.(wasm|mjs)$/.test(name))await copyFile(join(ort,'dist',name),new URL('ort/'+name,directory));
  const cache=process.env.RECEIPT_MODEL_CACHE||join(tmpdir(),'chalezinho-receipt-models');await mkdir(cache,{recursive:true});

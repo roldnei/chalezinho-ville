@@ -48,6 +48,11 @@ if(process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='feat
   throw Error('A prévia de débito exige o projeto Supabase DEV.');
  config+='\nwindow.CHALEZINHO_CONFIG.debitPreview=true;window.CHALEZINHO_CONFIG.checkoutPaymentEngine=window.CHALEZINHO_CONFIG.bookingEngine=window.CHALEZINHO_CONFIG.supabaseUrl+"/functions/v1/booking-engine-debito";\n';
 }
+if(process.env.VILLE_PJ_CHECKOUT_PREVIEW==='true'){
+ if(release.environment!=='development'||release.profile!=='checkout-development'||release.ref!=='pxfqmnhqodqyaaqeyjgr')
+  throw Error('A prévia PJ exige o projeto Supabase DEV.');
+ config+='\nwindow.CHALEZINHO_CONFIG.debitPreview=true;window.CHALEZINHO_CONFIG.checkoutPaymentEngine=window.CHALEZINHO_CONFIG.bookingEngine=window.CHALEZINHO_CONFIG.refundEngine=window.CHALEZINHO_CONFIG.supabaseUrl+"/functions/v1/booking-engine-debito";\n';
+}
 await writeFile(new URL('app-config.js',out),config);
 // This page is rendered by api/rental-page from the current public PMS catalog.
 // Removing its static copy lets the rewrite serve the same content to crawlers and visitors.
