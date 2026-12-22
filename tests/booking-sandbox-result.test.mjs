@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 const source=readFileSync(new URL('../booking.js',import.meta.url),'utf8');
-const render=source.slice(source.indexOf('function renderSandboxPayment(d){'),source.indexOf('function renderMockPayment(d){'));
+const render=source.slice(source.indexOf('function safeSandboxPixImageUrl(value){'),source.indexOf('function renderMockPayment(d){'));
 for(const status of ['refused','cancelled','expired'])test(`confirmed ${status} clears uncertain warning and permits a new availability search`,async()=>{
  const dom=new JSDOM('<p id="quote-countdown"></p><div id="mock-payment"></div><p id="checkout-error">A cobrança pode ter sido criada</p>',{url:'https://qa.example',runScripts:'outside-only'}),w=dom.window;
  let searches=0,closed=false;
@@ -22,4 +22,29 @@ test('unknown provider result retains uncertainty and does not offer another pay
  w.$=s=>w.document.querySelector(s);w.state={activePayment:{payment_id:'test',status:'awaiting_payment'},rate:{}};w.VilleOffers={contractMarkup:()=>''};w.brlC=String;w.esc=String;w.api=async()=>{throw Error('network')};
  w.eval(render);w.renderSandboxPayment({payment:{id:'test',amount_cents:100},confirmation_code:'Em verificação'});await new Promise(r=>setTimeout(r,0));
  assert.match(w.$('#checkout-error').textContent,/pode ter sido criada/);assert.equal(w.$('#sandbox-new-search'),null);dom.window.close();
+});
+test('Pix shows the official sandbox QR image and copy code, including on resume',async()=>{
+ const dom=new JSDOM('<h2 id="checkout-title"></h2><p id="checkout-summary"></p><p id="quote-countdown"></p><div id="mock-payment"></div><p id="checkout-error"></p>',{url:'https://qa.example',runScripts:'outside-only'}),w=dom.window;
+ w.setInterval=()=>0;
+ w.$=s=>w.document.querySelector(s);w.state={activePayment:{payment_id:'test'},rate:{}};w.VilleOffers={contractMarkup:()=>''};w.brlC=String;w.esc=String;w.api=async()=>{throw Error('network')};
+ w.eval(render);
+ const payment={id:'test',amount_cents:12301,method:'pix',pix_code:'000201',qr_image_url:'https://sandbox.api.pagseguro.com/qrcode/QRCO_0F63EB5F-61B8-4466-A4C9-7F824193C234/png'};
+ w.renderSandboxPayment({payment,confirmation_code:'Teste'});
+ assert.equal(w.$('#sandbox-pix-code').value,'000201');
+ assert.equal(w.$('#sandbox-pix-image-wrap img')?.src,payment.qr_image_url);
+ assert.equal(w.state.paymentView.payment.qr_image_url,payment.qr_image_url);
+ w.renderSandboxPayment({payment:w.state.paymentView.payment,confirmation_code:'Teste',receiptOnly:true});
+ assert.equal(w.$('#sandbox-pix-image-wrap img')?.src,payment.qr_image_url);
+ w.clearInterval(w.__pagbankPoll);dom.window.close();
+});
+test('Pix refuses an unexpected QR image URL while retaining copy code',()=>{
+ const dom=new JSDOM('<p id="quote-countdown"></p><div id="mock-payment"></div><p id="checkout-error"></p>',{url:'https://qa.example',runScripts:'outside-only'}),w=dom.window;
+ w.setInterval=()=>0;
+ w.$=s=>w.document.querySelector(s);w.state={activePayment:{payment_id:'test'},rate:{}};w.VilleOffers={contractMarkup:()=>''};w.brlC=String;w.esc=String;w.api=async()=>{throw Error('network')};
+ w.eval(render);
+ w.renderSandboxPayment({payment:{id:'test',amount_cents:12301,method:'pix',pix_code:'000201',qr_image_url:'https://evil.example/qrcode/QRCO_0/png'},confirmation_code:'Teste'});
+ assert.equal(w.$('#sandbox-pix-image-wrap img'),null);
+ assert.equal(w.$('#sandbox-pix-code').value,'000201');
+ assert.equal(w.state.paymentView.payment.qr_image_url,null);
+ w.clearInterval(w.__pagbankPoll);dom.window.close();
 });

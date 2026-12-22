@@ -682,18 +682,23 @@ async function performStartPayment(choice){
   if(captchaMessage){setFlowError(captchaMessage);return}
   setFlowError(e.message==="pagbank_merchant_access_denied"?"A conta recebedora do PagBank Sandbox recusou o pedido. Nenhuma cobrança foi criada; avise o suporte da integração antes de tentar novamente.":e.message==="pagbank_cpf_required"?cpfPaymentMessage:e.message==="quote_expired"?"A cotação expirou. Gere uma nova cotação.":e.message==="installment_quote_required"||e.message==="installment_quote_changed"?"Consulte novamente as parcelas no PagBank antes de pagar.":["dates_unavailable","occupied"].includes(e.message)?"Essas datas acabaram de ficar indisponíveis. Volte e escolha outro chalé ou período.":e.message==="guarantee_consent_required"?"O aceite da garantia e da renovação automática é obrigatório para reservar.":e.message==="policy_acceptance_required"?"Aceite os termos e a política de cancelamento antes de pagar.":e.message==="booking_terms_unavailable"?"Os termos da reserva estão indisponíveis. Tente novamente mais tarde.":e.message==="guarantee_card_unavailable"?"O PagBank não conseguiu guardar o cartão da caução. Nenhuma reserva foi iniciada; tente novamente.":e.message==="guarantee_card_required"?"Informe o cartão da caução e aceite as regras antes de pagar.":e.message==="pagbank_customer_name_invalid"?"Revise o nome completo: remova colchetes e outros símbolos especiais.":e.message==="pagbank_card_rejected"?"O PagBank recusou os dados da solicitação. Confira os dados do hóspede e do cartão e inicie uma nova cotação.":e.message==="invalid_test_card"?"Confira os dados do cartão de teste.":"Não foi possível iniciar o pagamento de teste.")}
 }
+function safeSandboxPixImageUrl(value){
+ try{const url=new URL(value);return url.origin==='https://sandbox.api.pagseguro.com'&&/^\/qrcode\/QRCO_[A-Za-z0-9-]+\/png$/.test(url.pathname)&&!url.search&&!url.hash?url.href:null}catch{return null}
+}
 function renderSandboxPayment(d){
  // Keep only the public payment receipt; never persist card data or credentials.
- state.paymentView={payment:{id:d.payment.id,amount_cents:d.payment.amount_cents,method:d.payment.method,pix_code:d.payment.pix_code||null},confirmation_code:d.confirmation_code,receiptOnly:d.receiptOnly===true};
+ const pixImageUrl=safeSandboxPixImageUrl(d.payment.qr_image_url);
+ state.paymentView={payment:{id:d.payment.id,amount_cents:d.payment.amount_cents,method:d.payment.method,pix_code:d.payment.pix_code||null,qr_image_url:pixImageUrl},confirmation_code:d.confirmation_code,receiptOnly:d.receiptOnly===true};
  if(state.property&&state.session?.user?.id){try{saveResume()}catch{setFlowError('Não foi possível guardar a retomada nesta aba. Acompanhe esta cobrança em Minha conta.')}}
  if(d.receiptOnly){$('#checkout-title').textContent='Consulta de pagamento';$('#checkout-summary').textContent='Cobrança anterior. Confira o chalé, as datas e os itens contratados em Minhas reservas.';}
  clearInterval(window.__quoteTimer);
  $("#quote-countdown").textContent="Pagamento iniciado · aguardando confirmação";
  const box=$("#mock-payment"),pix=d.payment.pix_code;
  box.innerHTML=(d.receiptOnly?'':window.VilleOffers.contractMarkup(state.rate?.contract_snapshot))+'<div class="success-state"><small>PAGBANK SANDBOX</small><h3>'+esc(d.confirmation_code)+'</h3><p>Valor: '+brlC(d.payment.amount_cents)+(d.payment.method==='debit'?' · Cartão de débito à vista':'')+'. Esta cobrança utiliza apenas o ambiente de testes.</p></div>'+
-  (pix?'<label>Pix copia e cola<textarea readonly id="sandbox-pix-code"></textarea></label><button type="button" id="sandbox-copy-pix">Copiar Pix</button>':'<p id="sandbox-provider-progress">Consultando o resultado da cobrança…</p>')+
+  (pix?'<div id="sandbox-pix-image-wrap"></div><label>Pix copia e cola<textarea readonly id="sandbox-pix-code"></textarea></label><button type="button" id="sandbox-copy-pix">Copiar Pix</button>':'<p id="sandbox-provider-progress">Consultando o resultado da cobrança…</p>')+
   '<p id="sandbox-payment-result" role="status">Aguardando confirmação do PagBank.</p>';
- if(pix){$("#sandbox-pix-code").value=pix;$("#sandbox-copy-pix").onclick=async()=>{
+ if(pix){if(pixImageUrl){const image=document.createElement('img');image.src=pixImageUrl;image.alt='QR Code Pix para pagamento de teste';image.width=240;image.height=240;image.loading='lazy';$("#sandbox-pix-image-wrap").append(image)}
+  $("#sandbox-pix-code").value=pix;$("#sandbox-copy-pix").onclick=async()=>{
   const button=$("#sandbox-copy-pix");
   try{await navigator.clipboard.writeText(pix);button.textContent="Pix copiado";}
   catch{button.textContent="Selecione e copie o código Pix";$("#sandbox-pix-code").focus();$("#sandbox-pix-code").select();}
@@ -702,9 +707,9 @@ function renderSandboxPayment(d){
   try{const s=await api("pagbank_sandbox_status",{payment_id:d.payment.id});
    if(s.manual_review||s.reservation_status==="confirmed"||["refused","cancelled","expired"].includes(s.payment_status))$("#sandbox-provider-progress")?.remove();
    if(s.manual_review){setFlowError("");$("#sandbox-payment-result").textContent="Pagamento requer conferência manual. Entre em contato antes de tentar novamente.";clearInterval(window.__pagbankPoll);return}
-   if(s.reservation_status==="confirmed"){setFlowError("");$("#quote-countdown").textContent="Reserva confirmada";state.activePayment.status='paid';$("#sandbox-payment-result").innerHTML='Pagamento aprovado no sandbox. Reserva confirmada. <a class="primary-action inline" href="conta.html#reservas">Ver em Minhas Reservas →</a>';clearInterval(window.__pagbankPoll);return}
+   if(s.reservation_status==="confirmed"){setFlowError("");$("#quote-countdown").textContent="Reserva confirmada";state.activePayment.status='paid';$("#sandbox-pix-image-wrap")?.remove();$("#sandbox-payment-result").innerHTML='Pagamento aprovado no sandbox. Reserva confirmada. <a class="primary-action inline" href="conta.html#reservas">Ver em Minhas Reservas →</a>';clearInterval(window.__pagbankPoll);return}
    if(["refused","cancelled","expired"].includes(s.payment_status)){
-    setFlowError("");state.activePayment.status=s.payment_status;$("#quote-countdown").textContent="Pagamento não aprovado · reserva não confirmada";
+    setFlowError("");state.activePayment.status=s.payment_status;$("#sandbox-pix-image-wrap")?.remove();$("#quote-countdown").textContent="Pagamento não aprovado · reserva não confirmada";
     $("#sandbox-payment-result").innerHTML='Pagamento não aprovado. Consulte novamente a disponibilidade antes de tentar outro pagamento. <button class="primary-action" type="button" id="sandbox-new-search">Consultar novamente</button>';
     $("#sandbox-new-search").onclick=async()=>{state.activePayment=null;state.quote=null;state.rate=null;state.rateCode=null;state.rateConfirmed=false;sessionStorage.removeItem('chalezinho_booking_resume');setCheckoutVisible(false);await search()};
     clearInterval(window.__pagbankPoll);
