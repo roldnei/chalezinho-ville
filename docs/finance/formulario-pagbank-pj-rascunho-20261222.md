@@ -14,7 +14,7 @@
 | Escopo | API Order: Pix, crédito, débito à vista com 3DS e pré-captura; API de Validação e Armazenamento de Cartões |
 | Pix | Pela API Order; não selecionar API PIX Bacen |
 | Segurança | reCAPTCHA Enterprise no checkout com avaliação no servidor; validar domínio da prévia antes do envio |
-| URL do site | Prévia DEV da branch de homologação: preencher após implantação e validação |
+| URL do site | `https://chalezinho-ville-2rm2fjgtw-roldneicosta-4140.vercel.app/` (prévia DEV protegida, perfil WhatsApp; checkout PJ ainda não habilitado) |
 | Acesso do analista | Fornecer conta sintética DEV e instruções em canal seguro após a prévia estar funcional; não anexar senha ou token |
 | Responsável técnico: e-mail e telefone | Confirmar com a titular |
 | Contato comercial | Confirmar se aplicável |
