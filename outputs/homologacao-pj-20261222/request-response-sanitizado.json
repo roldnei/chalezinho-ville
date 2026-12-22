@@ -1,0 +1,77 @@
+{
+  "environment": "PagBank Sandbox",
+  "merchant": {
+    "name": "70.457.082 MERIELEN BARRETO DE SOUZA",
+    "cnpj": "70.457.082/0001-83",
+    "email": "roldneicosta@gmail.com"
+  },
+  "evidence_origin": "Registro preexistente consultado no Portal do Desenvolvedor em 2026-12-22; não executado pelo checkout nesta rodada",
+  "credential_comparison": "Token exibido em Tokens corresponde ao Bearer deste log; comparação em memória; valores omitidos",
+  "records": [
+    {
+      "scenario": "API Order Pix - tentativa direta existente",
+      "log_id": "0b8d5f8a-ede0-4763-bfa2-18f323bbc6e5",
+      "at": "2026-12-21T14:15:03.091-03:00",
+      "method": "POST",
+      "url": "https://sandbox.api.pagseguro.com/orders",
+      "request": {
+        "headers": {
+          "authorization": "Bearer [omitido]",
+          "content-type": "application/json"
+        },
+        "body": {
+          "reference_id": "CV-PJ-20261221-PIX-01",
+          "customer": {
+            "name": "[omitido]",
+            "email": "[omitido]",
+            "tax_id": "[omitido]",
+            "phones": "[omitido]"
+          },
+          "items": [
+            {
+              "name": "nome do item",
+              "quantity": 1,
+              "unit_amount": 102,
+              "reference_id": "referencia do item"
+            }
+          ],
+          "shipping": "[omitido]",
+          "charges": [
+            {
+              "reference_id": "referencia da cobranca",
+              "description": "descricao da cobranca",
+              "amount": {
+                "value": 20534,
+                "currency": "BRL"
+              },
+              "payment_method": {
+                "type": "PIX",
+                "pix": {
+                  "expiration_date": "2026-08-06T20:14:00Z"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "http_status": 403,
+        "body": {
+          "error_messages": [
+            {
+              "code": "ACCESS_DENIED",
+              "description": "merchant account required"
+            }
+          ]
+        }
+      },
+      "order_id": null,
+      "charge_id": null,
+      "limitations": [
+        "Tentativa direta de API existente no portal, não teste ponta a ponta pelo site",
+        "Item e cobrança divergem em valor; data de expiração Pix estava no passado",
+        "Cabeçalho Bearer e dados do comprador omitidos"
+      ]
+    }
+  ]
+}

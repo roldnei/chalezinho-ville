@@ -1,0 +1,62 @@
+# Homologação PagBank PJ — preparação e verificação de bloqueio
+
+Data da inspeção: 22/12/2026, America/Sao_Paulo. Ambiente: Supabase DEV `pxfqmnhqodqyaaqeyjgr`, Portal do Desenvolvedor PagBank em **AMBIENTE DE TESTE**. Empresa recebedora: **70.457.082 MERIELEN BARRETO DE SOUZA**, CNPJ **70.457.082/0001-83**, conta `roldneicosta@gmail.com`.
+
+## Resultado
+
+**Bloqueado antes de criar novas cobranças pelo site.** O portal autenticado identifica a empresa acima. A página **Tokens** apresenta a credencial Sandbox dessa conta. Comparei a credencial em memória, sem reproduzi-la, com o cabeçalho de autorização do log `0b8d5f8a-ede0-4763-bfa2-18f323bbc6e5`: são iguais. O `POST /orders` de 21/12/2026 às 14:15:03 -03, nessa conta, retornou HTTP 403, `ACCESS_DENIED`, `merchant account required`. O portal não lista transações nos sete dias consultados. Esse log é uma tentativa direta de API existente no portal, **não** é um teste novo pelo checkout. O corpo dessa tentativa também contém item de 102 centavos, cobrança de 20.534 centavos e expiração Pix no passado; portanto, ele não substitui uma repetição com payload válido após a habilitação do recebedor.
+
+O log histórico de 09/12/2026 no PR #22 já registrava um pedido Pix coerente de 8.001 centavos com o mesmo erro 403. O relatório de 10/11/2026 do chamado 1476421701 foi lido integralmente; suas aprovações pertencem à **conta CPF anterior** e não são provas para o CNPJ.
+
+Nenhum pedido, cobrança, estorno ou pré-autorização novo foi gerado nesta inspeção. Nenhuma reserva real, integração de calendário ou credencial de produção foi alterada. Não declarar a integração PJ homologada.
+
+## Estado do checkout DEV
+
+- Base de trabalho: PR #22, mais o código de reCAPTCHA e débito 3DS do PR #18, integrados em `codex/pagbank-pj-homolog-20261222`. A branch também incorpora a versão recente do site `fix/whatsapp-stay-20261213`. A função `booking-engine-debito` permanece ativa no Supabase DEV; a prévia anterior de débito continua implantada.
+- O checkout e o PMS usam `pxfqmnhqodqyaaqeyjgr`. O endpoint DEV `booking-engine-debito?action=config`, chamado com a origem da prévia antiga, respondeu HTTP 200, `active_provider=pagbank_sandbox`, Pix e cartão habilitados, site key reCAPTCHA presente e débito habilitado.
+- Os imóveis sintéticos `QA-DEV-DEBITO-20261110`, `QA-DEV-20261106-RETEST` e `QA-DEV-20261106-E2E` têm preços próprios. Os termos de pagamento dos imóveis registram até 12 parcelas, seis sem juros para o hóspede e juros do hóspede de 7 a 12; a garantia é de 50.000 centavos nos dois últimos. O limite global de uma parcela observado em `payment_settings` pertence a outro fluxo e não substitui os termos da hospedagem.
+- A prévia antiga exibiu historicamente `Invalid domain for site key`. Nesta rodada, **não foi obtido um token reCAPTCHA real aceito**, nem foi alterada a chave do Google. Para habilitar uma nova prévia, o administrador da chave reCAPTCHA Enterprise Website/Score precisa cadastrar o domínio exato da prévia e manter a verificação de domínio ativa. Também se deve incluir a origem exata em `RECAPTCHA_ALLOWED_HOSTS` e verificar o `tokenProperties.hostname` no assessment. Teste de token ausente/inválido passou localmente; não equivale ao teste real no navegador.
+- A configuração atual do build encaminha débito somente para a branch `feat/dev-debito-3ds`, e o servidor aceita somente a origem exata daquela prévia. A branch integrada ainda precisa de rota e credencial PJ isoladas antes de executar pagamentos. **Não substituir `PAGBANK_SANDBOX_TOKEN` global**, pois ele atende outros fluxos DEV.
+
+## Matriz de cenários PJ
+
+| Cenário | Reserva | Order | Charge | Valor | Estado nesta rodada |
+| --- | --- | --- | --- | --- | --- |
+| Pix pago, QR/copia e cola, estorno parcial e integral | — | — | — | A definir na cotação | Bloqueado pelo 403 da credencial PJ; não testado no site |
+| Crédito à vista, 6x, recusa, estornos parcial e integral | — | — | — | A definir na cotação | Bloqueado; não testado no site |
+| Débito 3DS aprovado, recusado, desafio, abandono, R$ 27,01 e estornos | — | — | — | 2.701 centavos no cenário de referência | Bloqueado; integração da branch ainda sem prévia PJ |
+| Validação, armazenamento e reutilização do token | — | — | — | — | Bloqueado; exigência de conta empresarial confirmada no histórico |
+| Caução autorizada, cancelada, capturada integral e parcialmente | — | — | — | 50.000 / 18.000 centavos | Bloqueado; não testado na conta PJ |
+| Clique duplicado, replay, webhook e timeout | — | — | — | — | Não testado ponta a ponta na conta PJ |
+| Token ausente/inválido no reCAPTCHA | — | — | — | — | Aprovado em teste local de servidor; teste real de DEV pendente |
+| `POST /orders` existente de 21/12 com token atual da PJ | — | — | — | Corpo inconsistente: item 102, charge 20.534 centavos | Falhou HTTP 403; evidência de bloqueio, não de checkout |
+
+Matriz CSV e request/response sanitizados: `outputs/homologacao-pj-20261222/`. IDs de reserva, pedido e cobrança vazios representam operações **não criadas**. Não confundir simulações locais nem os IDs de 10/11 da conta CPF com novos testes Sandbox PJ.
+
+## Testes de código e limitações
+
+Passaram 12 testes específicos de identidade empresarial, validação reCAPTCHA e débito 3DS, `pnpm run check`, `pnpm run typecheck` e o teste de datas após alinhar sua fixture ao carregamento atual de preços públicos. A suíte completa foi interrompida após longa execução; não alegar que passou integralmente. Nenhum dos testes locais comprova autorização de recebedor, captura, baixa ou estorno no Sandbox PJ.
+
+Evidências visuais: `evidencias-pj-20261222/portal-pj-sandbox.jpg`, `portal-pj-logs.jpg` e `portal-pj-transacoes-7d.jpg`. Não foram capturadas telas de checkout/PMS desta rodada porque nenhum pagamento PJ chegou a ser criado. Os prints não contêm a página de token nem o detalhe do log que exibe o cabeçalho Bearer.
+
+## Sequência para desbloquear e homologar
+
+1. Pedir ao PagBank a associação/habilitação do perfil merchant recebedor da credencial Sandbox da conta CNPJ. Anexar o JSON/TXT sanitizado e o ID do log. Não enviar o token.
+2. Criar configuração isolada do provedor PJ em DEV, incluindo rotas de reserva, caução, webhook e conciliação, sem substituir o token Sandbox já utilizado. Publicar uma prévia estável da branch integrada.
+3. Registrar o domínio exato da prévia na chave reCAPTCHA Enterprise de DEV; testar token real aceito e rejeições de token ausente/inválido sem desativar a proteção.
+4. Usar somente hóspede/imóvel sintéticos, calendário externo desabilitado e cartões oficiais de teste. Executar cada cenário pelo checkout/PMS, registrar requests/responses reais, IDs, centavos, status, tela do hóspede, PMS, webhook e consulta do provedor.
+5. Para estorno Pix, a orientação de Lucas no chamado 1452322686 descreve até R$ 30,00 como recusa definitiva, R$ 30,01–60,00 como falta temporária de saldo e R$ 60,01–100,00 como sucesso no Sandbox. A documentação pública do simulador descreve o comportamento do pagamento Pix por faixa do valor do pedido; registrar o retorno efetivo de cada estorno e aguardar a sincronização antes de concluir.
+
+## Solicitação objetiva ao PagBank
+
+**Assunto:** Conta PJ no Sandbox: `POST /orders` retorna `merchant account required`
+
+Olá, equipe de Integração PagBank. Estamos retomando a homologação da integração própria Chalezinho Ville, referência histórica 1476421701, agora pela conta empresarial **70.457.082 MERIELEN BARRETO DE SOUZA**, CNPJ **70.457.082/0001-83**, e-mail **roldneicosta@gmail.com**. No Portal do Desenvolvedor em ambiente de teste, a conta é identificada como PJ e o token exibido é o mesmo usado no log `0b8d5f8a-ede0-4763-bfa2-18f323bbc6e5` de 21/12/2026 14:15:03 -03. A criação do pedido pela API Order retornou HTTP 403, `ACCESS_DENIED`, `merchant account required`; não há pedido ou cobrança. A tentativa anterior de 09/12 com Pix de R$ 80,01 teve o mesmo retorno. Anexamos os logs sanitizados. Podem verificar se o perfil recebedor/merchant está habilitado e associado à credencial dessa PJ no Sandbox? Nosso escopo é **API Order com Pix, crédito e débito 3DS, pré-captura e API de Validação e Armazenamento de Cartões**. Solicitamos a liberação do teste em Sandbox, sem ativação de produção. Favor informar o procedimento para novo formulário após o chamado anterior.
+
+## Referências
+
+- Histórico CPF: anexo `Chalezinho-Ville-PagBank-1476421701-Logs-Sandbox-Atualizado.txt` do e-mail de 10/11/2026; mensagem de Maurício de 10/11/2026 sobre conta empresarial.
+- PR #22 e `docs/finance/homologacao-pj-20261209.md`; PR #18 e prévia `https://chalezinho-ville-git-feat-dev-debito-3ds-roldneicosta-4140.vercel.app/reservar.html`.
+- [Solicitar homologação](https://developer.pagbank.com.br/docs/solicitar-homologacao), [simulador PagBank](https://developer.pagbank.com.br/docs/simulador), [configuração de domínio reCAPTCHA](https://docs.cloud.google.com/recaptcha/docs/create-key-website).
+
+**Aprovação formal:** somente a resposta do PagBank poderá comprová-la. O formulário de homologação permanece em rascunho, sem envio.

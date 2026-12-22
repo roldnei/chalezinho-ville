@@ -1,0 +1,15 @@
+cenario,reserva,order,charge,valor_centavos,status_antes,status_depois,resultado,origem
+Pix e QR,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Pix estorno parcial,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Pix estorno integral,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Credito a vista,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Credito 6x,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Credito recusa,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Credito estorno parcial,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Credito estorno integral,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Debito 3DS e estornos,,,,2701,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Tokenizacao e reuso,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Caucao autorizacao e captura parcial,,,,50000,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Caucao cancelamento e captura integral,,,,50000,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Replay webhook e timeout,,,,,nao_criado,nao_criado,nao_testado,site_DEV_PJ
+POST orders 2026-12-21,,,,20534,nao_criado,HTTP_403,falhou,log_preexistente_portal
