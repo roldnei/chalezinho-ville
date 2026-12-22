@@ -8,7 +8,7 @@ Data da inspeção: 22/12/2026, America/Sao_Paulo. Ambiente: Supabase DEV `pxfqm
 
 O log histórico de 09/12/2026 no PR #22 já registrava um pedido Pix coerente de 8.001 centavos com o mesmo erro 403. O relatório de 10/11/2026 do chamado 1476421701 foi lido integralmente; suas aprovações pertencem à **conta CPF anterior** e não são provas para o CNPJ.
 
-Em 22/12, preparei nova tentativa direta com pedido Pix de 8.001 centavos, item e cobrança iguais, vencimento futuro e comprador sintético. A revisão automática da execução rejeitou o comando **antes da requisição** e não forneceu motivo mais específico. Nenhum HTTP ou ID novo resultou dessa tentativa. A cópia temporária local da credencial, fora do repositório, foi removida. Esta limitação de execução é separada do HTTP 403 efetivamente registrado pelo PagBank em 09/12 e 21/12.
+Em 22/12, preparei nova tentativa direta com pedido Pix de 8.001 centavos, item e cobrança iguais, vencimento futuro e comprador sintético. A política automática da ferramenta de comandos rejeitou a execução **antes da requisição** e não forneceu motivo mais específico. Após autorização explícita do usuário, a mesma ação foi tentada novamente e bloqueada do mesmo modo. Nenhum HTTP ou ID novo resultou dessas tentativas. A cópia temporária local da credencial, fora do repositório, foi removida após cada tentativa. Esta limitação de execução é separada do HTTP 403 efetivamente registrado pelo PagBank em 09/12 e 21/12.
 
 Nenhum pedido, cobrança, estorno ou pré-autorização novo foi gerado nesta inspeção. Nenhuma reserva real, integração de calendário ou credencial de produção foi alterada. Não declarar a integração PJ homologada.
 
