@@ -5,7 +5,7 @@
     "cnpj": "70.457.082/0001-83",
     "email": "roldneicosta@gmail.com"
   },
-  "evidence_origin": "Registro preexistente consultado no Portal do Desenvolvedor em 2026-12-22; não executado pelo checkout nesta rodada",
+  "evidence_origin": "Logs do Portal do Desenvolvedor consultados em 2026-12-22; o segundo registro foi produzido pelo checkout DEV nesta rodada",
   "credential_comparison": "Token exibido em Tokens corresponde ao Bearer deste log; comparação em memória; valores omitidos",
   "records": [
     {
@@ -90,7 +90,28 @@
         "http_status": 503,
         "body": "[não capturado integralmente; código pagbank_start_uncertain e payment_id inferidos da função publicada e da tela]"
       },
-      "provider_request": "POST https://sandbox.api.pagseguro.com/orders tentado pela função; HTTP e corpo do provedor não disponíveis nos logs Supabase",
+      "provider_request": {
+        "log_id": "4020a7ca-91f1-459d-9d37-479e49315b08",
+        "at": "2026-12-22T10:16:40.044-03:00",
+        "method": "POST",
+        "url": "https://sandbox.api.pagseguro.com/orders",
+        "headers": {
+          "authorization": "Bearer [omitido]",
+          "x-idempotency-key": "5332d03a255042d9b0935dacd45e3c09",
+          "content-type": "application/json"
+        },
+        "body": {
+          "reference_id": "5332d03a255042d9b0935dacd45e3c09",
+          "customer": "[nome, e-mail, documento e telefone sintéticos omitidos]",
+          "items": [{"reference_id":"5332d03a255042d9b0935dacd45e3c09","name":"Reserva Chalezinho Ville","quantity":1,"unit_amount":12301}],
+          "charges": [{"reference_id":"5332d03a255042d9b0935dacd45e3c09","description":"Reserva Chalezinho Ville","amount":{"value":12301,"currency":"BRL"},"payment_method":{"type":"PIX","pix":{"expiration_date":"2026-12-22T13:31:39.180Z"}}}],
+          "notification_urls": ["https://pxfqmnhqodqyaaqeyjgr.supabase.co/functions/v1/pagbank-pj-webhook"]
+        }
+      },
+      "provider_response": {
+        "http_status": 403,
+        "body": {"error_messages":[{"code":"ACCESS_DENIED","description":"merchant account required"}]}
+      },
       "order_id": null,
       "charge_id": null,
       "amount_cents": 12301,
@@ -102,7 +123,7 @@
         "O checkout permaneceu consultando enquanto não havia ID do provedor",
         "Não foi gerado QR Code nem código copia e cola",
         "A reserva expirou sem confirmação; não há evidência de cobrança efetiva",
-        "Confirmar HTTP e mensagem do PagBank no Portal após novo login"
+        "O Portal confirmou HTTP 403 ACCESS_DENIED merchant account required; a função v7 não repassou essa causa à tela"
       ]
     }
   ]
