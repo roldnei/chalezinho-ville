@@ -1,0 +1,71 @@
+CHALEZINHO VILLE — CONTA PJ 70.457.082/0001-83
+PAGBANK SANDBOX — TESTES REAIS, SEM MOVIMENTAÇÃO FINANCEIRA REAL
+Credenciais, cartão criptografado e identificação do comprador foram omitidos.
+
+Chave pública da nova conta PJ
+2026-12-09T16:04:48.499Z
+GET https://sandbox.api.pagseguro.com/public-keys/card
+Request
+null
+Response — HTTP 200
+{
+  "public_key": "[omitido]",
+  "created_at": 1577836800000
+}
+
+pix-criacao
+2026-12-09T16:05:01.013Z
+POST https://sandbox.api.pagseguro.com/orders
+Request
+{
+  "reference_id": "pj-1796832280276-pix-criacao",
+  "customer": {
+    "name": "Pessoa Sintetica QA",
+    "email": "[omitido]",
+    "tax_id": "[omitido]",
+    "phones": [
+      {
+        "country": "55",
+        "area": "27",
+        "number": "[omitido]",
+        "type": "MOBILE"
+      }
+    ]
+  },
+  "items": [
+    {
+      "reference_id": "pj-1796832280276-pix-criacao",
+      "name": "Reserva Chalezinho Ville",
+      "quantity": 1,
+      "unit_amount": 8001
+    }
+  ],
+  "charges": [
+    {
+      "reference_id": "pj-1796832280276-pix-criacao",
+      "description": "Reserva Chalezinho Ville",
+      "amount": {
+        "value": 8001,
+        "currency": "BRL"
+      },
+      "payment_method": {
+        "type": "PIX",
+        "pix": {
+          "expiration_date": "2026-12-09T16:19:55.218Z"
+        }
+      }
+    }
+  ],
+  "notification_urls": [
+    "https://pxfqmnhqodqyaaqeyjgr.supabase.co/functions/v1/pagbank-webhook"
+  ]
+}
+Response — HTTP 403
+{
+  "error_messages": [
+    {
+      "code": "ACCESS_DENIED",
+      "description": "merchant account required"
+    }
+  ]
+}

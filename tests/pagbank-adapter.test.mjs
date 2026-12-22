@@ -255,6 +255,20 @@ test('a definitive rejected order is distinct from an uncertain provider result'
     async()=>new Response('{}',{status:422})),/pagbank_order_failed/);
 });
 
+test('provider denial exposes only safe status and codes for diagnostics',async()=>{
+  const order=pagBankOrder({...input,method:'pix',expiresAt:new Date(Date.now()+900000)});
+  await assert.rejects(createPagBankOrder('sandbox','test-token',order,
+    async()=>new Response(JSON.stringify({error_messages:[{
+      code:'ACCESS_DENIED',description:'merchant account required',detail:'sensitive detail'
+    }]}),{status:403})),error=>{
+      assert.equal(error.message,'pagbank_order_failed');
+      assert.equal(error.providerHttpStatus,403);
+      assert.deepEqual(error.providerCodes,['ACCESS_DENIED']);
+      assert.equal(JSON.stringify(error).includes('sensitive detail'),false);
+      return true;
+    });
+});
+
 test('webhook rejects modified payload or signature',async()=>{
   const token='test-token',raw='{"id":"CHAR_1","status":"PAID"}';
   const signature=createHash('sha256').update(token+'-'+raw).digest('hex');

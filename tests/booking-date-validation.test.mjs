@@ -6,7 +6,7 @@ const source=readFileSync('booking.js','utf8');
 test('date errors identify the field, preserve input, and recover without stale accessibility errors',async()=>{
  const w=new JSDOM('<input id="book-in" type="date"><input id="book-out" type="date"><select id="book-guests"><option>2</option></select><div id="booking-results"></div><div id="booking-period"></div><div id="availability-count"></div><div id="booking-list"></div>',{runScripts:'outside-only'}).window;
  let requests=0;
- Object.assign(w,{$:s=>w.document.querySelector(s),searchSequence:0,state:{},PUBLIC:true,clearWhatsApp(){},error(){},nights:()=>2,track(){},persistSelection(){},ENGINE:'https://test.invalid',renderResults(){},fetch:async()=>{requests++;return {ok:true,json:async()=>({ok:true,listings:[]})}}});
+ Object.assign(w,{$:s=>w.document.querySelector(s),searchSequence:0,state:{},PUBLIC:true,clearWhatsApp(){},error(){},nights:()=>2,track(){},persistSelection(){},ENGINE:'https://test.invalid',VillePrices:{load:async()=>{}},renderResults(){},fetch:async()=>{requests++;return {ok:true,json:async()=>({ok:true,listings:[]})}}});
  w.eval(source.slice(source.indexOf('async function search('),source.indexOf('function renderResults(')));
  const input=w.document.querySelector('#book-in'),out=w.document.querySelector('#book-out');
  try{
