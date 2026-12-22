@@ -2,7 +2,7 @@ cenario,reserva,order,charge,valor_centavos,status_antes,status_depois,resultado
 Cotacao site DEV 15-17 janeiro 2027,,,,12301,nao_criado,checkout_autenticado,aprovado_ate_checkout,site_DEV_UI
 Cartao 6x estimativa no site,,,,12301,nao_criado,sem_cobranca,aprovado_estimativa,site_DEV_UI
 Cartao 12x estimativa no site,,,,13846,nao_criado,sem_cobranca,aprovado_estimativa,site_DEV_UI
-Pix e QR,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
+Pix e QR,11bfdfc7-9f47-4a3a-8a92-0443a98c87a0,,,12301,checkout_autenticado,pagamento_expirado_sem_order,falhou_HTTP_503,site_DEV_PJ
 Pix estorno parcial,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
 Pix estorno integral,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ
 Credito a vista,,,,,nao_criado,nao_criado,bloqueado,site_DEV_PJ

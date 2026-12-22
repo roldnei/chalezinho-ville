@@ -72,6 +72,38 @@
         "Item e cobrança divergem em valor; data de expiração Pix estava no passado",
         "Cabeçalho Bearer e dados do comprador omitidos"
       ]
+    },
+    {
+      "scenario": "Pix pelo checkout DEV da conta PJ - primeira tentativa",
+      "at": "2026-12-22T13:16:40Z",
+      "site_preview_sha": "d9369adc166c7126f2cd27fd35d696183affe09a",
+      "edge_function": "booking-engine-debito@7",
+      "reservation_id": "11bfdfc7-9f47-4a3a-8a92-0443a98c87a0",
+      "payment_id": "5332d03a-2550-42d9-b093-5dacd45e3c09",
+      "method": "POST",
+      "url": "https://pxfqmnhqodqyaaqeyjgr.supabase.co/functions/v1/booking-engine-debito?action=start_payment",
+      "request": {
+        "body": "[omitido: corpo integral não capturado; UI confirmou Pix, 15–17/01/2027, 2 hóspedes, tarifa reembolsável e R$ 123,01]",
+        "content_length_bytes": 3306
+      },
+      "response": {
+        "http_status": 503,
+        "body": "[não capturado integralmente; código pagbank_start_uncertain e payment_id inferidos da função publicada e da tela]"
+      },
+      "provider_request": "POST https://sandbox.api.pagseguro.com/orders tentado pela função; HTTP e corpo do provedor não disponíveis nos logs Supabase",
+      "order_id": null,
+      "charge_id": null,
+      "amount_cents": 12301,
+      "reservation_status_after": "not_confirmed",
+      "payment_status_after": "expired",
+      "edge_request_id": "01a29de5-94ea-7453-aa7d-b9c260d980f9",
+      "edge_log_event": "pagbank_sandbox_start_failed",
+      "limitations": [
+        "O checkout permaneceu consultando enquanto não havia ID do provedor",
+        "Não foi gerado QR Code nem código copia e cola",
+        "A reserva expirou sem confirmação; não há evidência de cobrança efetiva",
+        "Confirmar HTTP e mensagem do PagBank no Portal após novo login"
+      ]
     }
   ]
 }

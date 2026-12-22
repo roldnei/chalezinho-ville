@@ -149,7 +149,13 @@ export async function createPagBankOrder(environment: PagBankEnvironment, token:
     if ([400,422].includes(response.status)&&!body?.id&&!body?.charges?.length&&errors.length>0&&
         errors.every((error:any)=>definiteErrors.has(String(error.code||error.error||''))))
       throw new Error("pagbank_order_rejected");
-    throw new Error("pagbank_order_failed");
+    const providerCodes=errors.map((item:any)=>String(item?.code||item?.error||"")
+      .replace(/[^a-zA-Z0-9_]/g,"").slice(0,40)).filter(Boolean).slice(0,4);
+    if(!providerCodes.length&&typeof body?.code==="string")
+      providerCodes.push(body.code.replace(/[^a-zA-Z0-9_]/g,"").slice(0,40));
+    throw Object.assign(new Error("pagbank_order_failed"),{
+      providerHttpStatus:response.status,providerCodes,
+    });
   }
   if (!body?.id || !body?.charges?.[0]?.id) throw new Error("pagbank_order_failed");
   const charge = body.charges[0];
