@@ -170,14 +170,46 @@ async function search({scroll=true}={}){
   track("search_completed",{metadata:{nights:nights(bi,bo),guests,available_count:d.listings.filter(x=>x.available).length}});
  }catch(e){window.VilleJourney?.track('search_failed');window.VilleMobileMeasurement?.track('search_failed');if(sequence===searchSequence){$('#availability-count').textContent='Consulta indisponível';$('#booking-list').innerHTML='<p role="status">Não foi possível consultar agora. Use “Alterar datas e hóspedes” para tentar novamente.</p>';error("Não foi possível consultar agora. Tente novamente.");}}
 }
+const newYearArrival = '2026-12-30';
+const newYearDeparture = '2027-01-02';
+const newYearChalets = new Set(['CH2', 'CH3']);
+
+function isNewYearSearch() {
+ const entry = new URLSearchParams(location.search);
+ return PUBLIC && entry.get('mode') === 'stay' && !entry.has('from') && !state.offerId &&
+  entry.get('check_in') === newYearArrival && entry.get('check_out') === newYearDeparture &&
+  $('#book-in').value === newYearArrival && $('#book-out').value === newYearDeparture;
+}
+
+function newYearWhatsApp(property) {
+ const url = new URL('https://wa.me/' + C.whatsappNumber);
+ const guests = Number($('#book-guests').value);
+ url.searchParams.set('text', 'Olá! Gostaria de reservar ' + property.name +
+  ' para o Réveillon, de 30/12/2026 a 02/01/2027, para ' + guests +
+  (guests === 1 ? ' pessoa.' : ' pessoas.'));
+ const link = document.createElement('a');
+ link.className = 'booking-select booking-whatsapp';
+ link.href = url.href;
+ link.target = '_blank';
+ link.rel = 'noopener';
+ link.textContent = 'Falar pelo WhatsApp';
+ link.setAttribute('aria-label', 'Falar pelo WhatsApp sobre ' + property.name);
+ return link;
+}
+
 function renderResults(list,{scroll=true}={}){
  const code=$("#book-chalet").value;
+ const newYear = isNewYearSearch() && !code;
  if(code)list=list.filter(p=>p.code===code);
+ if(newYear)list=list.filter(p=>newYearChalets.has(p.code)&&p.available);
+ $('#booking-results-title').textContent = newYear ? 'Réveillon em Guarapari' : 'Disponibilidade para suas datas';
  const box=$("#booking-list");box.innerHTML="";$("#booking-results").classList.remove("booking-results-hidden");
  const available=list.filter(x=>x.available).length;$("#availability-count").textContent=available+(available===1?" opção disponível":" opções disponíveis");
  $("#booking-period").textContent=$("#book-in").value.split("-").reverse().join("/")+" → "+$("#book-out").value.split("-").reverse().join("/");
  if(list.some(p=>p.available&&p.from_stay_price!=null))window.VilleJourney?.track('price_viewed',{nights:stayNights(),guests:Number($('#book-guests').value)});
- if(!list.length)box.innerHTML='<p>Este imóvel não está disponível para consulta. Selecione “Todos os imóveis” para ver outras opções.</p>';
+ if(!list.length)box.innerHTML=newYear
+  ? '<p>Ville Essenza e Ville Amore estão sem disponibilidade para esta seleção. Altere as datas ou o número de hóspedes para consultar outras opções.</p>'
+  : '<p>Este imóvel não está disponível para consulta. Selecione “Todos os imóveis” para ver outras opções.</p>';
  list.forEach(p=>{
   const a=document.createElement("article");a.className="booking-property"+(p.available?"":" is-unavailable");
   const feats=(Array.isArray(p.features)?p.features:p.features?.amenities||[]).filter(x=>typeof x==='string').map(x=>"<span>"+(window.VilleAmenities?.icon(x)||"")+esc(x)+"</span>").join("");
@@ -189,9 +221,12 @@ function renderResults(list,{scroll=true}={}){
   const fromRate=p.quote?.rate_options?.filter(x=>x.selectable).sort((a,b)=>a.total_amount_cents-b.total_amount_cents)[0];
   const offerBlocked=state.offerId&&(p.offer_issues||[]).length;
   const discount=Number(fromRate?.contract_snapshot?.discount_cents||0),finalCents=fromRate?.total_amount_cents??Math.round((total||0)*100);const before=!PUBLIC&&discount>0?'<s class="price-before" aria-label="Total antes do desconto">'+publicPrice(finalCents+discount,p)+'</s>':'';
-  const price=p.available&&!offerBlocked&&Number.isSafeInteger(finalCents)&&finalCents>0?'<small>'+(PUBLIC?window.VillePrices.heading(p):'TOTAL DA ESTADIA')+'</small>'+before+'<strong>'+(PUBLIC?publicPrice(finalCents,p):preview)+'</strong>'+(PUBLIC?'<span class="site-price-total">'+window.VillePrices.cashHTML(finalCents)+'</span>':'')+'<span class="price-note">'+(state.offerId?offerKind(selectedOffer()):(PUBLIC?'Escapada':'Somente hospedagem'))+(PUBLIC?' · hospedagem e limpeza incluídas':' · '+perNight+' por noite')+(!PUBLIC&&fromRate?' · Tarifa '+esc(fromRate.name):'')+'</span>':'<span class="price-note">Escolha outras datas para consultar o valor.</span>';
+  const price=newYear&&Number.isSafeInteger(finalCents)&&finalCents>0
+   ? '<small>TOTAL DA ESTADIA</small><strong>'+brlC(finalCents)+'</strong><span class="price-note">3 noites · hospedagem e limpeza incluídas</span>'
+   : p.available&&!offerBlocked&&Number.isSafeInteger(finalCents)&&finalCents>0?'<small>'+(PUBLIC?window.VillePrices.heading(p):'TOTAL DA ESTADIA')+'</small>'+before+'<strong>'+(PUBLIC?publicPrice(finalCents,p):preview)+'</strong>'+(PUBLIC?'<span class="site-price-total">'+window.VillePrices.cashHTML(finalCents)+'</span>':'')+'<span class="price-note">'+(state.offerId?offerKind(selectedOffer()):(PUBLIC?'Escapada':'Somente hospedagem'))+(PUBLIC?' · hospedagem e limpeza incluídas':' · '+perNight+' por noite')+(!PUBLIC&&fromRate?' · Tarifa '+esc(fromRate.name):'')+'</span>':'<span class="price-note">Escolha outras datas para consultar o valor.</span>';
   a.innerHTML='<div class="booking-gallery"><img src="'+esc(p.cover_image)+'" alt="'+esc(p.name)+'" loading="lazy"></div><div><small>'+esc(({chalet:'Chalé',apartment:'Apartamento',house:'Casa',studio:'Studio'})[p.property_type]||'Imóvel')+'</small><h3>'+esc(p.name)+'</h3><p>'+esc(p.summary)+'</p><div class="booking-tags">'+feats+'</div>'+minNotice+'</div><div class="booking-price"><span class="availability-status '+(p.available?"available":"unavailable")+'">● '+status+'</span>'+price+'<button class="booking-select" '+(p.available||p.requestable?"":"disabled")+' data-id="'+p.id+'">'+(p.requestable?"Pedir aprovação":p.available?"Escolher esta estadia":"Indisponível")+'</button></div>';
   VilleImages.set(a.querySelector(".booking-gallery img"),p.cover_image,{sizes:"(max-width: 800px) 100vw, 240px"});
+  if(newYear)a.querySelector('.booking-select').replaceWith(newYearWhatsApp(p));
   if(offerBlocked){a.querySelector('.booking-price').insertAdjacentHTML('afterbegin','<p class="offer-unavailable-reason">'+p.offer_issues.map(x=>esc(window.VilleOffers.issues[x]||'Experiência indisponível')).join('. ')+'</p>');const b=a.querySelector('.booking-select');b.textContent='Ver somente hospedagem';b.dataset.stayOnly='1'}
   else if(p.quote){const c=p.quote.rate_options.filter(x=>x.selectable).sort((a,b)=>a.total_amount_cents-b.total_amount_cents)[0]?.contract_snapshot;a.querySelector('.booking-price').insertAdjacentHTML('beforeend',window.VilleOffers.contractMarkup(c))}
   box.appendChild(a);

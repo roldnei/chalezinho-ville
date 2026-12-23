@@ -91,3 +91,44 @@ test('editing PMS conditions refreshes the consultation and requires review with
 });
 
 test('public consultation records search, displayed prices and prepared summary without a payment event',async()=>{const f=await fixture(true);try{await f.w.VilleTest.continueWhatsApp();for(const name of ['search_started','search_completed','price_viewed','property_viewed','consultation_prepared'])assert.ok(f.journey.some(e=>e.name===name),name);assert.ok(!f.journey.some(e=>/payment|booking_confirmed/.test(e.name)));}finally{f.w.close()}});
+
+test('New Year landing shows the available advertised chalets and opens a property-specific inquiry',async()=>{
+ const {w}=await fixture();
+ try{
+  const result=w.VilleTest.state.search[0], fetch=w.fetch;
+  let amoreAvailable=true,essenzaAvailable=true;
+  w.fetch=async(url,options)=>{
+   if(new URL(url).searchParams.get('action')!=='search')return fetch(url,options);
+   return {ok:true,json:async()=>({ok:true,listings:[
+    result,
+    {...result,id:2,code:'CH2',name:'Ville Essenza',available:essenzaAvailable},
+    {...result,id:3,code:'CH3',name:'Ville Amore',available:amoreAvailable},
+    {...result,id:4,code:'AP_CENTRO',name:'Apartamento do Centro',property_type:'apartment'}
+   ]})};
+  };
+  w.history.replaceState(null,'','?mode=stay&check_in=2026-12-30&check_out=2027-01-02&guests=2');
+  w.document.querySelector('#book-in').value='2026-12-30';
+  w.document.querySelector('#book-out').value='2027-01-02';
+  await w.VilleTest.search();
+  const list=w.document.querySelector('#booking-list');
+  assert.deepEqual(Array.from(list.querySelectorAll('h3'),el=>el.textContent),['Ville Essenza','Ville Amore']);
+  for(const card of list.children){
+   assert.match(card.textContent,/TOTAL DA ESTADIA/);
+   const link=new URL(card.querySelector('a.booking-whatsapp').href);
+   assert.equal(link.hostname,'wa.me');
+   assert.ok(link.searchParams.get('text').includes(card.querySelector('h3').textContent));
+   assert.match(link.searchParams.get('text'),/30\/12\/2026 a 02\/01\/2027, para 2 pessoas/);
+  }
+  amoreAvailable=false;
+  await w.VilleTest.search();
+  assert.equal(list.querySelectorAll('a.booking-whatsapp').length,1);
+  essenzaAvailable=false;
+  await w.VilleTest.search();
+  assert.equal(list.querySelectorAll('a.booking-whatsapp').length,0);
+  assert.match(list.textContent,/sem disponibilidade/);
+  w.document.querySelector('#book-in').value='2026-12-29';
+  await w.VilleTest.search();
+  assert.ok(list.textContent.includes('Ville Signature'));
+  assert.equal(list.querySelectorAll('a.booking-whatsapp').length,0);
+ }finally{w.close()}
+});
