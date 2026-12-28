@@ -35,5 +35,8 @@ await writeFile(new URL('app-config.js',out),config);
 // This page is rendered by api/rental-page from the current public PMS catalog.
 // Removing its static copy lets the rewrite serve the same content to crawlers and visitors.
 await rm(new URL('casas-e-apartamentos.html',out), { force: true });
+// Legal documents are served from the current official versions, even without JavaScript.
+await rm(new URL('documentos.html',out), { force: true });
 if(release.environment==='production')for(const file of ['inspection-mobile-qa.html','launch-qa.html','qa-layout.html','preview-responsive.html','villegram-media-qa.html','villegram-stories-qa.html'])await rm(new URL(file,out),{force:true});
 console.log('Release profile: '+release.profile+'; target: '+release.environment);
+
