@@ -20,9 +20,17 @@
     "api/rental-page.js": {
       "maxDuration": 30,
       "includeFiles": "{casas-e-apartamentos,hospedagem}.html"
+    },
+    "api/legal-document.js": {
+      "maxDuration": 30,
+      "includeFiles": "documentos.html"
     }
   },
   "rewrites": [
+    {
+      "source": "/documentos.html",
+      "destination": "/api/legal-document"
+    },
     {
       "source": "/casas-e-apartamentos.html",
       "destination": "/api/rental-page"
@@ -45,3 +53,4 @@
     }
   ]
 }
+
